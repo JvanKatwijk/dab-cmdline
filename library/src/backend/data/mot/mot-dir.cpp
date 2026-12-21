@@ -42,12 +42,17 @@ int16_t	i;
 	   this	-> dirSize	= dirSize;
 	   this	-> numObjects	= objects;
 	   this	-> dir_segmentSize	= segmentSize;
-	   dir_segments		= new uint8_t [dirSize];
+	   this	-> analysed	= false;
+//	a little slack, in case the last segment overshoots dirSize
+	   bufSize		= dirSize + segmentSize;
+	   dir_segments		= new uint8_t [bufSize];
+	   memset (dir_segments, 0, bufSize);
 	   motComponents	= new motComponentType [objects];
 	   for (i = 0; i < objects; i ++)
 	      motComponents [i]. inUse = false;
-	   memcpy (&dir_segments [0], segment, segmentSize);
-	   marked [0] = true;
+//	segment 0 itself is handed over by the caller through
+//	directorySegment (), so a one-segment directory is handled as well
+	   (void)segment;
 	}
 
 	motDirectory::~motDirectory (void) {
@@ -93,23 +98,30 @@ int16_t	i;
 
 	if (this -> transportId != transportId)
 	   return;
+	if ((segmentNumber < 0) || (segmentNumber >= 512) || analysed)
+	   return;
 	if (this -> marked [segmentNumber])
 	   return;
+	int32_t offset	= (int32_t)segmentNumber * dir_segmentSize;
+	if ((segmentSize < 0) || (offset + segmentSize > bufSize))
+	   return;		// does not fit, garbage
 	if (lastSegment)
 	   this -> num_dirSegments = segmentNumber + 1;
 	this	-> marked [segmentNumber] = true;
-	uint8_t	*address = &dir_segments [segmentNumber * dir_segmentSize];
-	memcpy (address, segment, segmentSize);
+	memcpy (&dir_segments [offset], segment, segmentSize);
 //
 //	we are "complete" if we know the number of segments and
-//	all segments are "in"
-	if (this -> num_dirSegments != -1) {
-	   for (i = 0; i < this -> num_dirSegments; i ++)
-	      if (!this -> marked [i])
-	         return;
-	}
+//	all segments are "in". Analysing an incomplete directory
+//	would create motObjects from uninitialized data that occupy
+//	the slots needed for the real objects
+	if (this -> num_dirSegments == -1)
+	   return;
+	for (i = 0; i < this -> num_dirSegments; i ++)
+	   if (!this -> marked [i])
+	      return;
 //
 //	yes we have all data to build up the directory
+	analysed	= true;
 	analyse_theDirectory ();
 }
 //
