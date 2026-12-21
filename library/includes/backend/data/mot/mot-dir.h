@@ -57,7 +57,9 @@ private:
 	bool		marked [512];
 	int16_t		dir_segmentSize;
 	int16_t		num_dirSegments;
-	int16_t		dirSize;
+	int32_t		dirSize;
+	int32_t		bufSize;
+	bool		analysed;
 	int16_t		numObjects;
 	typedef struct {
 	   bool		inUse;

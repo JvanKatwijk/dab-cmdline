@@ -72,7 +72,7 @@ static country_codes countryTable[] = {
 
 {0xA2, 0x1, "Anguilla"},
 {0xA2, 0x2, "Antigua and Barbuda"},
-{0xA2, 0x3, "Equador"},
+{0xA2, 0x3, "Ecuador"},
 {0xA2, 0x4, "Falkland Islands"},
 {0xA2, 0x5, "Barbados"},
 {0xA2, 0x6, "Belize"},
@@ -209,7 +209,7 @@ static country_codes countryTable[] = {
 {0xE1, 0xE, "Romania"},
 {0xE1, 0xF, "France"},
 
-{0xE2, 0x1, "Marocco"},
+{0xE2, 0x1, "Morocco"},
 {0xE2, 0x2, "Czech Republic"},
 {0xE2, 0x3, "Poland"},
 {0xE2, 0x4, "Vatican"},
@@ -512,8 +512,8 @@ const char *getProgramType (int16_t programType) {
 	   case 27:    return "Oldies Music";
 	   case 28:    return "Folk Music";
 	   case 29:    return "Documentary";
-	   case 30:    return "unknown programme type 30";
-	   case 31:    return "unknown programme type 31";
+	   case 30:    return "Alarm Test";
+	   case 31:    return "Alarm";
 	   default:    return "unknown programme type";
 	}
 }
@@ -620,6 +620,7 @@ const char *getUserApplicationType (int16_t appType) {
 	   case 0x00b: return "Voice applications";
 	   case 0x00c: return "Middleware";
 	   case 0x00d: return "Filecasting";
+	   case 0x00e: return "FIS";
 	   case 0x44a: return "Journaline";
 	   default:    return "unknown";
 	}
@@ -667,7 +668,10 @@ int h = protLevel;
 	   return ((h & (1 << 2)) == 0) ?
 	                    eep_Arates [h & 03] :
 	                    eep_Brates [h & 03]; // EEP -A/-B
-	else
-	   return uep_rates [h - 1];     // UEP
+	else {
+	   if (h >= 1 && h <= 5)
+	      return uep_rates [h - 1];  // UEP
+	   return "unknown";
+	}
 }
 

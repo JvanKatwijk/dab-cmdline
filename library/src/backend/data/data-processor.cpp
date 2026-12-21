@@ -200,7 +200,7 @@ static int expected_cntidx = 0;
 
 	      case 3: { // Single packet, mostly padding
 	         series. resize (udlen * 8);
-	         for (uint8_t i = 0; i < udlen * 8; i ++)
+	         for (int i = 0; i < udlen * 8; i ++)
 	            series [i] = vec [3 * 8 + i];
 	         my_dataHandler -> add_mscDatagroup (series);
 	         series. resize (0);

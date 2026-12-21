@@ -168,6 +168,8 @@ int32_t	i;
 	                                            dirSize,
 	                                            numObjects,
 	                                            segment);
+	         theDirectory -> directorySegment (transportId, segment, 0,
+	                                           segmentSize, lastFlag);
 	      }
 	      else {
 	         if ((theDirectory == nullptr) || 
