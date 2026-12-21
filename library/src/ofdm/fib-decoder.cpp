@@ -73,7 +73,6 @@ void	fibDecoder::clear_ensemble () {
 	reset ();
 }
 
-
 //	FIB's are segments of 256 bits. When here, we already
 //	passed the crc and we start unpacking into FIGs
 //	This is merely a dispatcher

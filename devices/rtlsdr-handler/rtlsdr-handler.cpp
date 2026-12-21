@@ -113,7 +113,7 @@ int16_t	i;
 
 	libraryLoaded	= true;
 	if (!load_rtlFunctions ())
-	   throw LoadingSymbolsFailed(libraryString);
+	   throw LoadingSymbolsFailed (libraryString);
 //
 //	Ok, from here we have the library functions accessible
 	deviceCount 		= this -> rtlsdr_get_device_count ();
