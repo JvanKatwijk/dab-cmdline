@@ -31,13 +31,14 @@
 #include	"xml-descriptor.h"
 #include	"xml-reader.h"
 
-#define	INPUT_FRAMEBUFFERSIZE	8 * 32768
+#define	INPUT_FRAMEBUFFERSIZE	4 * 32768
 //
 //
 	xml_fileReader::xml_fileReader (std::string fileName,
 	                                bool	continue_on_eof) {
 	this -> fileName	= fileName;
-	_I_Buffer	= new RingBuffer<std::complex<float>>(INPUT_FRAMEBUFFERSIZE);
+	_I_Buffer		=
+	       new RingBuffer<std::complex<float>>(INPUT_FRAMEBUFFERSIZE);
 	theFile	= fopen (fileName.c_str (), "rb");
 	if (theFile == nullptr) {
 	   DEBUG_PRINT ("file %s cannot open\n",
@@ -75,9 +76,21 @@ bool	xml_fileReader::restartReader (int32_t freq) {
 	(void)freq;
 	if (theReader != nullptr)
 	   return true;
+
+	fseek (theFile, 0, SEEK_END);
+        uint64_t fileLength     = ftell (theFile);
+	fseek (theFile, 0, SEEK_SET);
+	uint64_t nrElements = theDescriptor -> blockList [0]. nrElements;
+	uint16_t sampleSize = theDescriptor -> sampleSize ();
+
+	int  dataStart	= fileLength -
+                           (uint64_t)(nrElements * (sampleSize / 2));
+        if (dataStart <=1000)   // as with DABstar 
+           dataStart = 5000;
+
 	theReader	= new xml_Reader (theFile,
 	                                  theDescriptor,
-	                                  5000,
+	                                  dataStart,
 	                                  _I_Buffer,
 	                                  continue_on_eof);
 	return true;
@@ -96,7 +109,7 @@ int32_t	xml_fileReader::getSamples	(std::complex<float> *V,
 	if (theFile == nullptr)		// should not happen
 	   return 0;
 
-	while ((int32_t)(_I_Buffer -> GetRingBufferReadAvailable()) < size)
+	while ((int32_t)(_I_Buffer -> GetRingBufferReadAvailable ()) < size)
 	   usleep (1000);
 
 	return _I_Buffer	-> getDataFromBuffer (V, size);

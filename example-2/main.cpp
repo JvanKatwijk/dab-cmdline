@@ -35,7 +35,8 @@
 #include	"audiosink.h"
 #include	"filesink.h"
 #include	"dab-api.h"
-#include	"includes/support/band-handler.h"
+#include	"charsets.h"
+#include	"band-handler.h"
 #ifdef	HAVE_SDRPLAY
 #include	"sdrplay-handler.h"
 #elif	HAVE_SDRPLAY_V3
@@ -143,11 +144,11 @@ void	serviceName (const std::string &s, int SId,
 static
 void	programdata_Handler (audiodata *d, void *ctx) {
 	(void)ctx;
-//	std::cerr << "\tstartaddress\t= " << d -> startAddr << "\n";
-//	std::cerr << "\tlength\t\t= "     << d -> length << "\n";
-//	std::cerr << "\tsubChId\t\t= "    << d -> subchId << "\n";
-//	std::cerr << "\tprotection\t= "   << d -> protLevel << "\n";
-//	std::cerr << "\tbitrate\t\t= "    << d -> bitRate << "\n";
+	std::cerr << "\tstartaddress\t= " << d -> startAddr << "\n";
+	std::cerr << "\tlength\t\t= "     << d -> length << "\n";
+	std::cerr << "\tsubChId\t\t= "    << d -> subchId << "\n";
+	std::cerr << "\tprotection\t= "   << d -> protLevel << "\n";
+	std::cerr << "\tbitrate\t\t= "    << d -> bitRate << "\n";
 }
 
 //
@@ -156,7 +157,7 @@ void	programdata_Handler (audiodata *d, void *ctx) {
 static
 void	dataOut_Handler (const char * dynamicLabel, void *ctx) {
 	(void)ctx;
-//	std::cerr << std::string (dynamicLabel) << "\r";
+	std::cerr << std::string (dynamicLabel) << "\r";
 }
 //
 //	The function is called from the MOT handler, with
@@ -166,7 +167,7 @@ void	dataOut_Handler (const char * dynamicLabel, void *ctx) {
 void	motdata_Handler (uint8_t *data, int size,
 	                const char *s, int d, void *ctx) {
 	(void)s; (void)d; (void)ctx;
-//	fprintf (stderr, "plaatje %s met lengte %d\n", s, size);
+	fprintf (stderr, "plaatje %s met lengte %d\n", s, size);
 }
 
 void	tii_data_Handler	(tiiData *theData, void *ctx) {
@@ -227,7 +228,6 @@ static
 void	pcmHandler (int16_t *buffer, int size, int rate,
 	                              bool isStereo, void *ctx) {
 static bool isStarted	= false;
-
 	(void)isStereo;
 	if (!isStarted) {
 	   soundOut	-> restart ();
@@ -277,6 +277,10 @@ bool		autogain	= true;
 int16_t		ppmOffset	= 0;
 bool		X_dump		= false;
 const char	*optionsString	= "t:T:D:M:B:P:O:A:C:G:L:Qp:X";
+#elif	defined (HAVE_XMLFILES)
+std::string	fileName;
+bool		repeater	= true;
+const char	*optionsString	= "t:T:D:M:B:P:O:A:F:R:";
 #elif	HAVE_SDRPLAY_V3
 int16_t		GRdB		= 30;
 int16_t		lnaState	= 3;
@@ -303,10 +307,6 @@ const char	*optionsString	= "t:T:D:M:B:P:O:A:F:R:";
 std::string	fileName;
 bool	repeater		= true;
 const char	*optionsString	= "t:T:D:M:B:P:O:A:F:R:";
-#elif	HAVE_XMLFILES
-std::string	fileName;
-bool		repeater	= true;
-const char	*optionsString	= "t:T:D:M:B:P:O:A:F:R:";
 #elif	HAVE_RTL_TCP
 int		gain		= 50;
 bool		autogain	= false;
@@ -318,7 +318,7 @@ const char	*optionsString	= "t:T:D:M:B:P:O:A:C:G:Qp:H:I";
 std::string	soundChannel	= "default";
 int16_t		latency		= 10;
 int16_t		timeSyncTime	= 10;
-int16_t		freqSyncTime	= 5;
+int16_t		freqSyncTime	= 10;
 int		opt;
 struct sigaction sigact;
 bandHandler	dabBand;
@@ -715,21 +715,17 @@ int	theDuration		= -1;	// no limit
 	   exit (22);
 	}
 
-	sleep (4);
+	sleep (6);
 	run. store (true);
 	std::cerr << "we try to start program " <<
 	                                         programName << "\n";
-	audiodata ad;
-	if (!is_audioService (theRadio, programName. c_str ())) {
-	   std::cerr << "sorry  we cannot handle service " <<
-	                                         programName << "\n";
-	   run. store (false);
-	}
-	else {
+	if (is_audioService (theRadio, programName. c_str ())) {
 	   audiodata ad;
 	   dataforAudioService (theRadio,
 	                     programName. c_str (), ad, 0);
 	   if (ad. defined) {
+	      fprintf (stderr, "Got the parameters for %s\n",
+	                                        programName. c_str ());
 	      dabReset_msc (theRadio);
 	      set_audioChannel (theRadio, ad);
 	   }
@@ -739,6 +735,19 @@ int	theDuration		= -1;	// no limit
 	      run. store (false);
 	   }
 	}
+	else
+	if (is_dataService (theRadio, programName. c_str ())) {
+	   packetdata pd;
+	   dataforDataService (theRadio, programName. c_str (), pd, 0);
+	   if (pd. defined) {
+	      dabReset_msc (theRadio);
+	      set_dataChannel (theRadio, pd);
+	   }
+	   else {  std::cerr << "sorry  we cannot handle service " <<
+                                                 programName << "\n";
+              run. store (false);
+           }
+        }
 
 	while (run. load () && (theDuration != 0)) {
 	   if (theDuration > 0)

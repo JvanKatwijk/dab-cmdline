@@ -9,7 +9,13 @@ Notes
    parameter specifies the amount of time the software will investigate
    the NULL periods of the incoming data for TII data
    -t <some number> sets the threshold for the TII decoder
-   
+
+   The aac -> PCM decoding can be done by either the faad library or
+   the fdk-aac library. Setting is in the CMakeLists.txt file
+
+   Example 1, i.e. the example where the library was precompiled and linked
+   is removed.
+
 ---------------------------------------------------------------------
 Introduction
 ---------------------------------------------------------------------
@@ -36,23 +42,21 @@ to deliver input samples and something is available for handling the output.
 Invocation of the example programs, with some parameters specified, is
 something like
      
-	dab-sdrplay-x -M 1 -B "BAND III" -C 12C -P "Radio 4" -G 80 -A default
+	dab-sdrplay-x -C 12C -L 3 -Q -P "Radio 4" -G 80 -A default
 
 In this case, the example program was built with the SDRplay as device (other
-possibilities are DABsticks, AIRspy devices, HACKRF and Lime SDR devices (and some
-of the example programs can be configured to take file input)).
-Furthermore, the example program will set the tuner to Band III, channel 12C,
+possibilities are DABsticks, AIRspy devices, HACKRF and Lime SDR devices
+(and some of the example programs can be configured to take file input)).
+
+Furthermore, the example program will set the tuner channel 12C,
 will select the service "Radio 4". The Gain of the tuner is set to 80 (on 
 a scale from 1 .. 100), the main program will select "default" as
 audio output device.
-The Library code will be set to interpret the input as being of Mode 1.
 
 ![example 3 with sdrplay input](/example-3.png?raw=true)
 
-
 The scanner output is either ".csv" or json format, fragments given below,
 and now includes the country names
-
 
 ![scanner with sdrplay input](/scanner-1.png?raw=true)
 
@@ -133,7 +137,7 @@ such that the call to dabInit is basically simplified to
                                    nullptr              // Ctx
                                   );
 
-Examples 1,  2, 3, 4, 5 and 6 are adapted. Other examples - apart from the
+Examples  2, 3, 4, 5 and 6 are adapted. Other examples - apart from the
 python example are deleted.
 
 The obvious advantage is that adding a callback function for a specific
@@ -185,12 +189,11 @@ The examples
 The examples are basically simple variations on a single theme,
 example 2 is the basic one, others are derived.
 
-	- example 1 is the example where the main program is linked to
-	  a precompiled shared library, 
-	  i.e. the DAB library should be pre-installed
-
-	- example 2 has the same functionality as example 1, the sources
-          of the library are "compiled-in", however.
+	- example 2 is the basic program. An input device can be
+	  configured, and output is moved to the soundcard using portaudio.
+	  Operation is simple, start the program with as parameters
+	  at least a channel (-X XX), a service name (-P YY), and
+	  settings for the configured device.
 
 	- example 3 has the same functionality as example 2, and here
 	  the library sources are "compiled in" as well. However, the

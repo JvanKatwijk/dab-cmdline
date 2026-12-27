@@ -51,7 +51,6 @@
            threadHandle. join ();
            throw StartingThreadFailed ();
         }
-
 }
 
 	sdrplayHandler_v3::~sdrplayHandler_v3 () {
@@ -108,8 +107,9 @@ std::complex<float> localBuf [numSamples];
 	   return;
 
 	for (int i = 0; i < (int)numSamples; i ++)
-	   localBuf [i] = std::complex<float> (((float)xi [i]) / denominator,
-	                                         ((float)xq [i]) / denominator);
+	   localBuf [i] =
+	         std::complex<float> (((float)xi [i]) / denominator,
+	                              ((float)xq [i]) / denominator);
 	int n = (int)(p -> _I_Buffer. GetRingBufferWriteAvailable ());
 	if (n >= (int)numSamples)
 	   p -> _I_Buffer. putDataIntoBuffer (localBuf, numSamples);

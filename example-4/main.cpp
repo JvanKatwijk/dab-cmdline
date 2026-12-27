@@ -31,7 +31,7 @@
 #include	<complex>
 #include	<vector>
 #include	"dab-api.h"
-#include	"includes/support/band-handler.h"
+#include	"band-handler.h"
 #ifdef	HAVE_SDRPLAY
 #include	"sdrplay-handler.h"
 #elif	HAVE_AIRSPY
@@ -111,7 +111,7 @@ void	name_of_ensemble (const std::string &name, int Id, void *userData) {
 static
 void	serviceName (const std::string &s, int SId,
 	                       uint16_t subChId, void * userdata) {
-	fprintf (stderr, "%s (%X) is part of the ensemble\n", s, SId);
+	fprintf (stderr, "%s (%X) is part of the ensemble\n", s. c_str (), SId);
 }
 
 static

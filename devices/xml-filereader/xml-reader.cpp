@@ -1,23 +1,23 @@
 #
 /*
- *    Copyright (C) 2014 .. 2019
+ *    Copyright (C) 2014 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
- *    This file is part of eti-cmdline
+ *    This file is part of dab-cmdline
  *
- *    eti-cmdline is free software; you can redistribute it and/or modify
+ *    dab-cmdline is free software; you can redistribute it and/or modify
  *    it under the terms of the GNU General Public License as published by
  *    the Free Software Foundation; either version 2 of the License, or
  *    (at your option) any later version.
  *
- *    eti-cmdline is distributed in the hope that it will be useful,
+ *    dab-cmdline is distributed in the hope that it will be useful,
  *    but WITHOUT ANY WARRANTY; without even the implied warranty of
  *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *    GNU General Public License for more details.
  *
  *    You should have received a copy of the GNU General Public License
- *    along with eti-cmdline; if not, write to the Free Software
+ *    along with dab-cmdline; if not, write to the Free Software
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include	"xml-reader.h"
@@ -95,10 +95,10 @@ static	int cycleCount = 0;
 void	xml_Reader::run () {
 uint64_t	samplesRead	= 0;
 uint64_t	nextStop;
-int	startPoint	= filePointer;
+uint64_t	startPoint	= filePointer;
 
 	fseek (file, filePointer, SEEK_SET);
-	nextStop = currentTime ();
+	nextStop	= currentTime ();
 	running. store (true);
 	for (int blocks = 0; blocks < fd -> nrBlocks; blocks ++) {
 	   samplesToRead	= compute_nrSamples (file, blocks);
@@ -106,7 +106,6 @@ int	startPoint	= filePointer;
 	   samplesRead		= 0;
 	   do {
 	      while ((samplesRead <= samplesToRead) && running. load ()) {
-
 	         if (fd -> iqOrder == "IQ") 
 	            samplesRead += readSamples (file,
 	                                        &xml_Reader::readElements_IQ);
@@ -121,16 +120,17 @@ int	startPoint	= filePointer;
 	         else
 	            samplesRead += readSamples (file,
 	                                        &xml_Reader::readElements_Q);
-
 //
 //	the readSamples function returns 1 msec of data,
 //	we assume taking this data does not take time
 //	         nextStop = nextStop + ((uint64_t)blockSize * 1000) / 2048;
 	         nextStop = nextStop + (uint64_t)1000;
-	         if (nextStop > currentTime ())
-	            usleep ( nextStop - currentTime ());
+	         if (nextStop > currentTime ()) 
+	            usleep (10000);
+//	            usleep ( nextStop - currentTime ());
 	      }
-	      filePointer = startPoint;
+	      fprintf (stderr, "End of file, %d read\n", samplesRead);
+	      filePointer		= startPoint;
 	      fseek (file, filePointer, SEEK_SET);
 	      samplesRead		= 0;
 	   } while (running.load () && continue_on_eof);
@@ -171,6 +171,8 @@ std::complex<float> temp [2048];
 	}
 	convBuffer [0] = convBuffer [convBufferSize];
 	convIndex = 1;
+	while (sampleBuffer -> GetRingBufferWriteAvailable () < 2048)
+	   usleep (2048);
 	sampleBuffer -> putDataIntoBuffer (temp, 2048);
 	return 2048;
 }
@@ -201,7 +203,7 @@ void	xml_Reader::readElements_IQ (FILE *theFile,
 	                             int amount) {
 
 int	nrBits	= fd -> bitsperChannel;
-float	scaler	= float (shift (nrBits));
+float	scaler	= float (shift (nrBits)) / 16;
 
 	if (fd -> container == "int8") {
 	   uint8_t lbuf [2 * amount];
@@ -360,8 +362,10 @@ float	scaler	= float (shift (nrBits));
 	   uint8_t lbuf [2 * amount];
 	   fread (lbuf, 1, 2 * amount, theFile);
 	   for (int i = 0; i < amount; i ++)
-	      buffer [i] = std::complex<float> (mapTable [2 * i + 1],
-	                                        mapTable [2 * i]);
+//	      buffer [i] = std::complex<float> (mapTable [2 * i + 1],
+//	                                        mapTable [2 * i]);
+	      buffer [i] = std::complex<float> (mapTable [2 * i],
+	                                        mapTable [2 * i + 1]);
 	   return;
 	}
 

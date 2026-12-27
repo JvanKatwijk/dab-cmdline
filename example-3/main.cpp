@@ -33,7 +33,7 @@
 #include	<vector>
 #include	<atomic>
 #include	"dab-api.h"
-#include	"includes/support/band-handler.h"
+#include	"band-handler.h"
 #ifdef  HAVE_SDRPLAY
 #include        "sdrplay-handler.h"
 #elif  HAVE_SDRPLAY_V3
@@ -215,7 +215,6 @@ void    tii_data_Handler        (tiiData *theData, void *x) {
 	(void)theData;
 	(void)x;
 }
-
 
 void    timeHandler             (int hours, int minutes, void *ctx) {
 //      fprintf (stderr, "%2d:%2d\n", hours, minutes);

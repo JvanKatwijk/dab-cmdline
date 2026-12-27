@@ -97,7 +97,7 @@ void	xmlDescriptor::add_modtoBlock (int blockno, std::string modType) {
 //	file pointer points to where the contents starts
 	xmlDescriptor::xmlDescriptor (FILE *f, bool *ok) {
 xml_document<> doc;
-uint8_t	theBuffer [10000];
+std::vector<char> theBuffer;
 int	zeroCount = 0;
 //
 //	set default values
@@ -111,16 +111,16 @@ int	zeroCount = 0;
 	int	index	= 0;
 	while (zeroCount < 500) {
 	   theChar = fgetc (f);
-	   if (theChar == 0)
+	   if ((theChar == 0) || (theChar == 'U'))
 	      zeroCount ++;
 	   else 
 	      zeroCount = 0;
 
-	   theBuffer [index++] = theChar;
+	   theBuffer . push_back ((char)theChar);
 	}
 
 	*ok	= false;
-	doc. parse <0>((char *)theBuffer);
+	doc. parse <0>(theBuffer. data ());
 
 	xml_node<> *root_node = doc. first_node ();
 	if (root_node == nullptr) {
@@ -291,4 +291,12 @@ int	zeroCount = 0;
 	*ok	= nrBlocks > 0;
 	printDescriptor ();
 }
+
+int     xmlDescriptor::sampleSize () {
+int     bytes   = bitsperChannel <= 8 ? 1 :
+                  bitsperChannel <= 16 ? 2 : 
+                  bitsperChannel <= 24 ? 3 : 4;
+        return nrChannels * bytes;
+}
+
 

@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2014 .. 2019
+ *    Copyright (C) 2014 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -33,7 +33,7 @@ public:
 			Blocks		() {}
 			~Blocks		() {}
 	int		blockNumber;
-	int		nrElements;
+	uint64_t	nrElements;
 	std::string	typeofUnit;
 	int		frequency;
 	std::string	modType;
@@ -41,6 +41,7 @@ public:
 
 class xmlDescriptor {
 public:
+	int			sampleSize	();
 	std::string		deviceName;
 	std::string		deviceModel;
 	std::string		recorderName;

@@ -34,7 +34,7 @@
 #include	"filesink.h"
 #include	"dab-api.h"
 #include	"locking-queue.h"
-#include	"includes/support/band-handler.h"
+#include	"band-handler.h"
 #ifdef	HAVE_SDRPLAY
 #include	"sdrplay-handler.h"
 #elif	HAVE_SDRPLAY_V3
@@ -159,7 +159,7 @@ void	serviceName (const std::string &s, int SId,
 	      return;
 	programNames. push_back (s);
 	programSIds . push_back (SId);
-	fprintf (stderr, "program %s. c_str () is part of the ensemble\n", s);
+	fprintf (stderr, "program %s is part of the ensemble\n", s. c_str ());
 }
 
 static

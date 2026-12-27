@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2013 .. 2019
+ *    Copyright (C) 2013 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -41,7 +41,7 @@ public:
 	                                                         int32_t);
 	int32_t			Samples		();
 	bool			restartReader	(int32_t);
-	void			stopReader	(void);
+	void			stopReader	();
 private:
 	bool			continue_on_eof;
 	FILE			*theFile;

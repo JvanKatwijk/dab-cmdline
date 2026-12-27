@@ -9,6 +9,8 @@ if(MINGW)
     add_definitions ( -municode)
 endif()
 
+OPTION(FDK_AAC "use fdk-aac" ON)
+
 ########################################################################
 # select the release build type by default to get optimization flags
 ########################################################################
@@ -127,9 +129,32 @@ endif ()
             message(FATAL_ERROR "please install FFTW3")
         endif ()
 
-        find_package(Faad)
-        if (NOT FAAD_FOUND )
-            message(FATAL_ERROR "please install libfaad")
+	if(FDK_AAC)
+	   find_package(Fdk-AAC)
+           if (NOT LIBFDK_AAC_FOUND)
+              message(FATAL_ERROR, "Please install libfdk-aac")
+           endif ()
+           include_directories (../fdk-aac)
+           set($(objectName)_HDRS
+           ${${objectName}_HDRS}
+                ../library/src/backend/audio/fdk-aac.h
+           )
+	   set(${objectName}_SRCS
+                ${${objectName}_SRCS}
+                ../library/src/backend/audio/fdk-aac.cpp
+	   )
+           add_definitions(-D__WITH_FDK_AAC__)
+           list(APPEND extraLibs ${FDK_AAC_LIBRARIES})
+	else(NOT FDK_AAC)
+           find_package(Faad)
+           if (NOT FAAD_FOUND )
+              message(FATAL_ERROR "please install libfaad")
+           endif ()
+	   set ($(objectName)_HDRS
+                ${${objectName}_HDRS}
+	        ../library/src/backend/audio/faad-decoder.h
+	   )
+           list(APPEND extraLibs ${FAAD_LIBRARY})
         endif ()
 
         find_package(zlib)
@@ -157,15 +182,15 @@ endif ()
 	           ../
 	           ../devices
 	           ../library/
-	           ../library/includes
-	           ../library/includes/ofdm
-	           ../library/includes/backend
-	           ../library/includes/backend/audio
-	           ../library/includes/backend/data
-	           ../library/includes/backend/data/mot
-	           ../library/includes/backend/data/journaline
-	           ../library/includes/support
-	           ../library/includes/support/viterbi-spiral
+	           ../library/src
+	           ../library/src/ofdm
+	           ../library/src/backend
+	           ../library/src/backend/audio
+	           ../library/src/backend/data
+	           ../library/src/backend/data/mot
+	           ../library/src/backend/data/journaline
+	           ../library/src/support
+	           ../library/src/support/viterbi-spiral
 	           /usr/include/
 	)
 
@@ -197,7 +222,6 @@ endif ()
 	     ../library/includes/backend/virtual-backend.h
 	     ../library/includes/backend/audio-backend.h
 	     ../library/includes/backend/data-backend.h
-	     ../library/includes/backend/audio/faad-decoder.h
 	     ../library/includes/backend/audio/mp4processor.h
 	     ../library/includes/backend/audio/mp2processor.h
 	     ../library/includes/backend/data/virtual-datahandler.h
@@ -275,8 +299,6 @@ endif ()
 	          ${SDRPLAY_INCLUDES}
 	          ${FFTW_INCLUDE_DIRS}
 	          ${PORTAUDIO_INCLUDE_DIRS}
-	          ${FAAD_INCLUDE_DIRS}
-
 	          ${SNDFILES_INCLUDE_DIRS}
 	)
 
@@ -289,7 +311,6 @@ endif ()
 	target_link_libraries (${objectName}
 	                       ${FFTW3F_LIBRARIES}
 	                       ${Python_LIBRARIES}
-	                       ${FAAD_LIBRARIES}
 	                       ${CMAKE_DL_LIBS}
 	)
 

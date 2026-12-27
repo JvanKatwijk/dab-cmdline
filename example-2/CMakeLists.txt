@@ -1,10 +1,10 @@
 cmake_minimum_required( VERSION 3.5 )
 set (objectName dab_cmdline-2)
-#set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -std=c++11 -flto")
+#set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -std=c++17 -flto")
 #set (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -flto")
-#set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -std=c++11 -O3 -pg")
+#set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -std=c++17 -O3 -pg")
 #set (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pg")
-set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -std=c++11 -g -fsanitize=address")
+set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -std=c++17 -g -fsanitize=address")
 set (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -g -fsanitize=address")
 if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set (CMAKE_INSTALL_PREFIX "/usr/local/bin" CACHE PATH "default install path" FORCE )
@@ -39,13 +39,15 @@ OPTION(LIMESDR	"Input: LIMESDR"  OFF)
 OPTION(PLUTO	"Input: PLUTO"	  OFF)
 OPTION(RTL_TCP  "Input: RTL_TCP"  OFF)
 OPTION(SDRPLAY_V3  "Input: SDRPlay_V3"  OFF)
-OPTION(WAVFILES "Input: WAVFILES" OFF)
+OPTION(WAVFILES "Input: WAVFILES" ON)
 OPTION(RAWFILES "Input: RAWFILES" OFF)
 OPTION(XMLFILES "Input: XMLFILES" OFF)
 OPTION(SERVER	"CReate TDC server"	  OFF)
 
 OPTION(X64_DEFINED "optimize for x64/SSE"  OFF)
 OPTION(RPI_DEFINED "optimize for ARM/NEON" OFF)
+
+OPTION(FDK_AAC "use fdk-aac" ON)
 
 if ( (NOT RTLSDR) AND (NOT SDRPLAY) AND (NOT AirSpy) AND (NOT HACKRF) AND (NOT LIMESDR) AND (NOT RTL_TCP) AND (NOT SDRPLAY_V3) AND (NOT WAVFILES) AND (NOT RAWFILES) AND (NOT XMLFILES) )
    message("None of the Input Options selected. Using default SDRPlay")
@@ -166,11 +168,33 @@ endif ()
         endif ()
         list(APPEND extraLibs ${FFTW3F_LIBRARIES})
 
-        find_package(Faad)
-        if (NOT FAAD_FOUND )
-            message(FATAL_ERROR "please install libfaad")
+	if(FDK_AAC)
+	   find_package(Fdk-AAC)
+           if (NOT LIBFDK_AAC_FOUND)
+              message(FATAL_ERROR, "Please install libfdk-aac")
+           endif ()
+           include_directories (../fdk-aac)
+           set($(objectName)_HDRS
+           ${${objectName}_HDRS}
+                ../library/src/backend/audio/fdk-aac.h
+           )
+	   set(${objectName}_SRCS
+                ${${objectName}_SRCS}
+                ../library/src/backend/audio/fdk-aac.cpp
+	   )
+           add_definitions(-D__WITH_FDK_AAC__)
+           list(APPEND extraLibs ${FDK_AAC_LIBRARIES})
+	else(NOT FDK_AAC)
+           find_package(Faad)
+           if (NOT FAAD_FOUND )
+              message(FATAL_ERROR "please install libfaad")
+           endif ()
+	   set ($(objectName)_HDRS
+                ${${objectName}_HDRS}
+	        ../library/src/backend/audio/faad-decoder.h
+	   )
+           list(APPEND extraLibs ${FAAD_LIBRARY})
         endif ()
-
 
         find_package(LibSampleRate)
         if (NOT LIBSAMPLERATE_FOUND)
@@ -499,15 +523,15 @@ endif ()
 	           ../devices
 	           ../
 	           ../library
-	           ../library/includes
-	           ../library/includes/ofdm
-	           ../library/includes/backend
-	           ../library/includes/backend/audio
-	           ../library/includes/backend/data
-	           ../library/includes/backend/data/mot
-	           ../library/includes/backend/data/journaline
-	           ../library/includes/support
-	           ../library/includes/support/viterbi-spiral
+	           ../library/src
+	           ../library/src/ofdm
+	           ../library/src/support
+	           ../library/src/support/viterbi-spiral
+	           ../library/src/backend
+	           ../library/src/backend/audio
+	           ../library/src/backend/data
+	           ../library/src/backend/data/mot
+	           ../library/src/backend/data/journaline
 	           /usr/include/
 	)
 
@@ -522,50 +546,47 @@ endif ()
 	     ../dab-api.h
 	     ../devices/device-handler.h
 	     ../devices/device-exceptions.h
-	     ../library/includes/dab-constants.h
-	     ../library/includes/dab-processor.h
-	     ../library/includes/bit-extractors.h
-	     ../library/includes/time-converter.h
-	     ../library/includes/ofdm/phasereference.h
-	     ../library/includes/ofdm/phasetable.h
-	     ../library/includes/ofdm/freq-interleaver.h
-	     ../library/includes/ofdm/timesyncer.h
-	     ../library/includes/ofdm/fic-handler.h
-	     ../library/includes/ofdm/fib-table.h
-	     ../library/includes/ofdm/ensemble.h
-	     ../library/includes/ofdm/fib-config.h
-	     ../library/includes/ofdm/fib-decoder.h
-	     ../library/includes/ofdm/sample-reader.h
-	     ../library/includes/ofdm/tii-detector.h
-	     ../library/includes/backend/firecode-checker.h
-	     ../library/includes/backend/backend-base.h
-	     ../library/includes/backend/galois.h
-	     ../library/includes/backend/reed-solomon.h
-	     ../library/includes/backend/msc-handler.h
-	     ../library/includes/backend/virtual-backend.h
-	     ../library/includes/backend/audio-backend.h
-	     ../library/includes/backend/data-backend.h
-	     ../library/includes/backend/audio/faad-decoder.h
-	     ../library/includes/backend/audio/mp4processor.h 
-	     ../library/includes/backend/audio/mp2processor.h 
-	     ../library/includes/backend/data/virtual-datahandler.h 
-	     ../library/includes/backend/data/tdc-datahandler.h 
-	     ../library/includes/backend/data/pad-handler.h 
-	     ../library/includes/backend/data/mot/mot-handler.h 
-	     ../library/includes/backend/data/mot/mot-dir.h 
-	     ../library/includes/backend/data/mot/mot-object.h 
-	     ../library/includes/backend/data/data-processor.h
-	     ../library/includes/support/band-handler.h
-	     ../library/includes/support/charsets.h
-#	     ../library/includes/support/viterbi-handler.h
-	     ../library/includes/support/protTables.h
-	     ../library/includes/support/protection.h
-	     ../library/includes/support/uep-protection.h
-	     ../library/includes/support/eep-protection.h
-	     ../library/includes/support/fft-handler.h
-	     ../library/includes/support/dab-params.h
-#	     ../library/includes/support/tii_table.h
-	     ../library/includes/support/viterbi-spiral/viterbi-spiral.h
+	     ../library/src/dab-constants.h
+	     ../library/src/dab-processor.h
+	     ../library/src/bit-extractors.h
+	     ../library/src/time-converter.h
+	     ../library/src/ofdm/phasereference.h
+	     ../library/src/ofdm/phasetable.h
+	     ../library/src/ofdm/freq-interleaver.h
+	     ../library/src/ofdm/timesyncer.h
+	     ../library/src/ofdm/fic-handler.h
+	     ../library/src/ofdm/fib-table.h
+	     ../library/src/ofdm/ensemble.h
+	     ../library/src/ofdm/fib-config.h
+	     ../library/src/ofdm/fib-decoder.h
+	     ../library/src/ofdm/sample-reader.h
+	     ../library/src/ofdm/tii-detector.h
+	     ../library/src/backend/firecode-checker.h
+	     ../library/src/backend/backend-base.h
+	     ../library/src/backend/galois.h
+	     ../library/src/backend/reed-solomon.h
+	     ../library/src/backend/msc-handler.h
+	     ../library/src/backend/virtual-backend.h
+	     ../library/src/backend/audio-backend.h
+	     ../library/src/data-backend.h
+	     ../library/src/backend/audio/mp4processor.h 
+	     ../library/src/backend/audio/mp2processor.h 
+	     ../library/src/backend/data/virtual-datahandler.h 
+	     ../library/src/backend/data/tdc-datahandler.h 
+	     ../library/src/backend/data/pad-handler.h 
+	     ../library/src/backend/data/mot/mot-handler.h 
+	     ../library/src/backend/data/mot/mot-dir.h 
+	     ../library/src/backend/data/mot/mot-object.h 
+	     ../library/src/backend/data/data-processor.h
+	     ../library/src/support/band-handler.h
+	     ../library/src/support/charsets.h
+	     ../library/src/support/protTables.h
+	     ../library/src/support/protection.h
+	     ../library/src/support/uep-protection.h
+	     ../library/src/support/eep-protection.h
+	     ../library/src/support/fft-handler.h
+	     ../library/src/support/dab-params.h
+	     ../library/src/support/viterbi-spiral/viterbi-spiral.h
 	)
 
 	set (${objectName}_SRCS
@@ -610,14 +631,12 @@ endif ()
 	     ../library/src/backend/data/data-processor.cpp
 	     ../library/src/support/band-handler.cpp
 	     ../library/src/support/charsets.cpp
-#	     ../library/src/support/viterbi-handler.cpp
 	     ../library/src/support/protTables.cpp
 	     ../library/src/support/protection.cpp
 	     ../library/src/support/eep-protection.cpp
 	     ../library/src/support/uep-protection.cpp
 	     ../library/src/support/fft-handler.cpp
 	     ../library/src/support/dab-params.cpp
-#	     ../library/src/support/tii_table.cpp
 	     ../library/src/support/viterbi-spiral/viterbi-spiral.cpp
 	)
 
@@ -675,7 +694,6 @@ endif ()
 
 	target_link_libraries (${objectName}
 	                       ${extraLibs}
-	                       ${FAAD_LIBRARIES}
 	                       ${CMAKE_DL_LIBS}
 	)
 

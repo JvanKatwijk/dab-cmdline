@@ -58,42 +58,50 @@
 //
 //	This struct (a pointer to) is returned by callbacks of the type
 //	programdata_t. It contains parameters, describing the service.
-typedef struct {
-	bool	defined;
+class serviceDescriptor {
+public:
 	std::string	serviceName;
 	std::string	shortName;
 	uint32_t	SId;
-	int16_t subchId;
-	int16_t	startAddr;
-	bool	shortForm;	// false EEP long form
-	int16_t	protLevel;	// 
-	int16_t DSCTy;
-	int16_t	length;
-	int16_t	bitRate;
-	int16_t	FEC_scheme;
-	int16_t	DGflag;
-	int16_t	packetAddress;
-	int16_t	appType;
-	bool	is_madePublic;
-} packetdata;
+	uint16_t 	subchId;
+	uint16_t	startAddr;
+	serviceDescriptor () {
+	   SId		= 0;
+	   subchId	= 0;
+	}
+	~serviceDescriptor () {}
+};
+
+class packetdata : public serviceDescriptor {
+public:
+	bool		defined;
+	bool		shortForm;	// false EEP long form
+	int16_t		protLevel;	// 
+	int16_t 	DSCTy;
+	int16_t		length;
+	int16_t		bitRate;
+	int16_t		FEC_scheme;
+	int16_t		DGflag;
+	int16_t		packetAddress;
+	int16_t		appType;
+	bool		is_madePublic;
+	packetdata	() {}
+	~packetdata	() {}
+};
 
 //
-typedef	struct {
-	bool	defined;
-	std::string serviceName;
-	std::string shortName;
-	uint32_t	SId;
+class	audiodata: public serviceDescriptor {
+public:
+	bool		defined;
+	bool		shortForm;
+	int16_t		protLevel;
+	int16_t		length;
+	int16_t		bitRate;
+	int16_t		ASCTy;
+	int16_t		language;
 	int16_t		programType;
-	
-	int16_t	subchId;
-	int16_t	startAddr;
-	bool	shortForm;
-	int16_t	protLevel;
-	int16_t	length;
-	int16_t	bitRate;
-	int16_t	ASCTy;
-	int16_t	language;
-} audiodata;
+};
+
 
 //////////////////////// C A L L B A C K F U N C T I O N S ///////////////
 //
