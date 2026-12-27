@@ -33,7 +33,6 @@
 #include	"fib-config.h"
 #include	"ensemble.h"
 #include	"fib-table.h"
-//#include	"dab-tables.h"
 #include	"time-converter.h"
 //
 
@@ -968,7 +967,6 @@ int16_t		base		= l_offset + 16;
 //	FIG 1 - Cover the different possible labels, section 5.2
 void	fibDecoder::process_FIG1 (uint8_t *d) {
 uint8_t	extension	= getBits_3 (d, 8 + 5); 
-
 	switch (extension) {
 	   case 0:		// ensemble name
 	      FIG1Extension0 (d);
@@ -1306,13 +1304,14 @@ int	fibDecoder::get_nrComps			(uint32_t SId) {
 //	component, the secondary services, the index of the
 //	component with the matching SCIds
 //	
+
 int	fibDecoder::getServiceComp		(const std::string &service) {
 //	first we check to see if the service is a primary one
 	std::string ss = service;
 	for (int i = service. size (); i < 16; i ++)
 	   ss. push_back (' ');
 	for (auto &serv : theEnsemble -> primaries) {
-	   if (serv. name != ss)
+	   if (ss != serv. name)
 	      continue;
 	   for (auto & SId_element: currentConfig -> SId_table) {
 	      if (SId_element. SId == serv. SId)

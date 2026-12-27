@@ -1,7 +1,6 @@
 #
 /*
- *    Copyright (C) 2013 .. 2017
- *	update 2023
+ *    Copyright (C) 2013 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -43,8 +42,7 @@ int16_t	cifVector [55296];
 static int blocksperCIF [] = {18, 72, 0, 36};
 
 		mscHandler::mscHandler	(API_struct	*p,
-	                                 void		*userData):
-	                                    params (p -> dabMode) {
+	                                 void		*userData) {
 	this	-> p			= p;
 	this	-> soundOut		= p -> audioOut_Handler;
 	this	-> dataOut		= p -> dataOut_Handler;
@@ -54,13 +52,12 @@ static int blocksperCIF [] = {18, 72, 0, 36};
 	this	-> userData		= userData;
 //	cifVector. resize (55296);
 	cifCount		= 0;	// msc blocks in CIF
-	theBackends. push_back (new virtualBackend (0, 0));
-	BitsperBlock		= 2 * params. get_carriers ();
-	numberofblocksperCIF	= blocksperCIF [(p -> dabMode - 1) & 03];
+	BitsperBlock		= 2 * get_carriers ();
+	numberofblocksperCIF	= blocksperCIF [0];
 
 	work_to_do. store (false);
 	running. store (false);
-	phaseReference. resize (params. get_T_u ());
+	phaseReference. resize (get_T_u ());
 }
 
 	mscHandler::~mscHandler	() {
@@ -74,11 +71,10 @@ void	mscHandler::stop () {
 	}
 
 	theBackends. resize (0);
-	work_to_do. store (false);
 	locker. unlock ();
 }
 
-void	mscHandler::start	(void) {
+void	mscHandler::start	() {
 	if (running.load ()) {
 	   fprintf (stderr, "cannot restart mscHandler, still active\n");
 	   return;
@@ -97,17 +93,44 @@ void	mscHandler::reset	() {
 //	thread executing process_mscBlock
 void	mscHandler::set_audioChannel (audiodata &d) {
 	locker. lock ();
-//
 //	we could assert here that theBackend == nullptr
+	for (auto &s : theBackends) {
+	   if (s ->  startAddr () == d. startAddr) {
+	      locker. unlock ();
+	      return;
+	   }
+	}
+	
 	theBackends. push_back (new audioBackend (&d, p, userData));
-	work_to_do. store (true);
 	locker. unlock ();
+	fprintf (stderr, "audio backend gezet\n");
 }
 
+void	mscHandler::stop_service	(serviceDescriptor &d) {
+	locker. lock ();
+	for (int i = 0; i < (int)theBackends. size (); i ++) {
+	   virtualBackend *b	= theBackends. at (i);
+	   if (b -> startAddr () == d. startAddr) {
+	      b -> stopRunning ();
+	      usleep (1000);
+	      delete b;
+	      theBackends. erase (theBackends. begin () + i);
+	      break;
+	   }
+	}
+	locker. unlock ();
+}
+	
 void	mscHandler::set_dataChannel (packetdata &d) {
 	locker. lock ();
+	for (auto &s : theBackends) {
+	   if (s ->  startAddr () == d. startAddr) {
+	      locker. unlock ();
+	      return;
+	   }
+	}
+
 	theBackends. push_back (new dataBackend (&d, p, userData));
-	work_to_do. store (true);
 	locker. unlock ();
 }
 
@@ -122,10 +145,12 @@ int16_t	currentblk;
 	if (currentblk < numberofblocksperCIF - 1) 
 	   return;
 
-	if (!work_to_do. load ())
-	   return;
-//	OK, now we have a full CIF
 	locker. lock ();
+	if (theBackends. size () == 0) {
+	   locker. unlock ();
+	   return;
+	}
+//	OK, now we have a full CIF
 	cifCount	= (cifCount + 1) & 03;
 	for (auto const& b: theBackends) {
 	   int startAddr	= b -> startAddr ();

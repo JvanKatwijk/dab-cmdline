@@ -27,6 +27,7 @@
 #include	"uep-protection.h"
 #include	<chrono>
 
+#define	NUMBER_SLOTS	15
 //
 //	fragmentsize == Length * CUSize
 	dataBackend::dataBackend	(packetdata	*d,
@@ -35,7 +36,7 @@
                                          virtualBackend (d -> startAddr,
                                                          d -> length),
 	                                 outV (24 * d -> bitRate),
-	                                 freeSlots (20),
+	                                 freeSlots (NUMBER_SLOTS),
 	                                 our_backendBase (d -> bitRate,
 	                                                  d,
 	                                                  p,
@@ -46,7 +47,7 @@
         this    -> protLevel            = d -> protLevel;
 	nextIn		= 0;
 	nextOut		= 0;
-	for (int i = 0; i < 20; i ++)
+	for (int i = 0; i < NUMBER_SLOTS; i ++)
 	   theData [i] = new int16_t [fragmentSize];
 
 	tempX. resize (fragmentSize);
@@ -66,8 +67,6 @@
 	   protectionHandler	= new eep_protection (bitRate,
 	                                              protLevel);
 //
-//	any reasonable (i.e. large) size will do here,
-//	as long as the parameter is a power of 2
 	uint8_t shiftRegister [9];
 	disperseVector. resize (24 * bitRate);
 	memset (shiftRegister, 1, 9);
@@ -92,7 +91,7 @@
 	for (int i = 0; i < 16; i ++)
 	   delete[] interleaveData [i];
 	delete[]	interleaveData;
-	for (int i = 0; i < 20; i ++)
+	for (int i = 0; i < NUMBER_SLOTS; i ++)
 	   delete [] theData [i];
 }
 
@@ -107,7 +106,7 @@ int32_t	dataBackend::process	(int16_t *v, int16_t cnt) {
 	   if (!running)
 	      return 0;
 	memcpy (theData [nextIn], v, fragmentSize * sizeof (int16_t));
-	nextIn = (nextIn + 1) % 20;
+	nextIn = (nextIn + 1) % NUMBER_SLOTS;
 	usedSlots. Release ();
 	return 1;
 }
@@ -130,17 +129,18 @@ int16_t interleaverIndex	= 0;
 	                          interleaveMap [i & 017]) & 017][i];
 	      interleaveData [interleaverIndex][i] = theData [nextOut] [i];
 	   }
-	   nextOut = (nextOut + 1) % 20;
-	   freeSlots. Release ();
 
 	   interleaverIndex = (interleaverIndex + 1) & 0x0F;
+
+	   nextOut = (nextOut + 1) % NUMBER_SLOTS;
+	   freeSlots. Release ();
 
 //	only continue when de-interleaver is filled
 	   if (countforInterleaver <= 15) {
 	      countforInterleaver ++;
 	      continue;
 	   }
-//
+
 	   protectionHandler -> deconvolve (tempX. data (),
 	                                       fragmentSize, outV. data ());
 //

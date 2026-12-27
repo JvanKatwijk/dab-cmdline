@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2014 .. 2017
+ *    Copyright (C) 2016 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -43,15 +43,13 @@ typedef struct {
 
 class	TII_Detector {
 public:
-			TII_Detector	(uint8_t dabMode);
+			TII_Detector	();
 			~TII_Detector	();
 	void		reset		();
 	void		addBuffer	(const std::vector<Complex> &);
 	std::vector<tiiData> processNULL	(int16_t);
 
-
 private:
-	dabParams	params;
 	phaseTable	theTable;
 	std::vector<Complex> table_2;
 	void		resetBuffer	();
@@ -62,7 +60,7 @@ private:
 	int16_t		T_u;
 	int16_t		T_g;
 	int16_t		carriers;	
-	fft_handler	my_fftHandler;
+	fftHandler	my_fftHandler;
 	Complex		decodedBuffer [768];
 	void		collapse	(const Complex *, 
 	                                 Complex *, Complex *, bool);

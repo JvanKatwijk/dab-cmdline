@@ -31,7 +31,7 @@
         segmentLength   = l;
 }
 
-        virtualBackend::~virtualBackend (void) {
+        virtualBackend::~virtualBackend () {
 }
 
 int32_t virtualBackend::process (int16_t *v, int16_t c) {
@@ -40,19 +40,17 @@ int32_t virtualBackend::process (int16_t *v, int16_t c) {
         return 32768;
 }
 
-int16_t virtualBackend::startAddr (void) {
+int16_t virtualBackend::startAddr () {
         return startAddress;
 }
 
-int16_t virtualBackend::Length (void) {
+int16_t virtualBackend::Length () {
         return segmentLength;
 }
-
 
 void    virtualBackend::stopRunning     (void) {
 }
 
 void    virtualBackend::stop    (void) {
 }
-
 

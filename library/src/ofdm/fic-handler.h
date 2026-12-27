@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2013 .. 2017
+ *    Copyright (C) 2013 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -29,12 +29,11 @@
 #include	<stdio.h>
 #include	<stdint.h>
 #include	<vector>
-#include	"viterbi-spiral.h"
 #include	"fib-decoder.h"
 #include	<mutex>
 #include	<string>
 #include	"dab-api.h"
-#include	"dab-params.h"
+#include	"viterbi-spiral.h"
 
 class ficHandler: public viterbiSpiral {
 //class ficHandler: public viterbiHandler {
@@ -61,7 +60,6 @@ public:
 private:
 	fibDecoder	fibHandler;
 	fib_quality_t	fib_qualityHandler;
-	dabParams	params;
 	void		*userData;
 	void		process_ficInput	(int16_t);
 	uint8_t		bitBuffer_out	[768];

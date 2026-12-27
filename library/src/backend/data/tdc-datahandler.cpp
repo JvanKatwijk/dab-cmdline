@@ -43,7 +43,10 @@ uint8_t  crcflg  = getBits (data,  1, 1);  // CRC presence flag
 	if (crcflg != 0) {
 	   if  (check_CRC_bits (data, size - 16))
 	      fprintf (stderr, "msc crc is OK\n");
+	   else
+	      fprintf (stderr, "crc failure\n");
 	}
+	   
 	   
 //      we maintain offsets in bits, the "m" array has one bit per byte
         while (offset < size) {
@@ -65,9 +68,11 @@ uint8_t  crcflg  = getBits (data,  1, 1);  // CRC presence flag
 
            uint8_t frametypeIndicator =
                                   getBits (data, offset + 48,  8);
-           if ((length < 0) || (length >= (size - offset) / 8))
+           if ((length < 0) || (length >= (size - offset) / 8)) {
+	      fprintf (stderr, "contents seems garbage\n");
               return;           // garbage
-//
+	   }
+
 //      OK, prepare to check the crc
            uint8_t checkVector [18];
 	
@@ -90,7 +95,7 @@ uint8_t  crcflg  = getBits (data,  1, 1);  // CRC presence flag
               return;
            }
 
-//	   fprintf (stderr, "frametype %d\n", frametypeIndicator);
+	   fprintf (stderr, "frametype %d\n", frametypeIndicator);
            if (frametypeIndicator == 0)
               offset = handleFrame_type_0 (data, offset + 7 * 8, length);
            else
@@ -98,7 +103,7 @@ uint8_t  crcflg  = getBits (data,  1, 1);  // CRC presence flag
               offset = handleFrame_type_1 (data, offset + 7 * 8, length);
            else
               return;   // failure
-//	   fprintf (stderr, "offset is now %d\n", offset);
+	   fprintf (stderr, "offset is now %d\n", offset);
 	   if (offset < 0)
 	      return;
         }
@@ -117,7 +122,9 @@ uint8_t	buffer [length];
 	(void)noS;
 	for (i = 0; i < length; i ++) 
 	   buffer [i] = getBits (data, offset + i * 8, 8);
-	
+
+	fprintf (stderr, "sending %d bytes out\n", length);
+	for (int i = 0; i < length; i ++)
 	if (bytesOut != nullptr)
 	   bytesOut (buffer, length, 0, ctx);
 	return offset + length * 8;
@@ -145,17 +152,18 @@ int	llengths	= length - 4;
 	      int compInd	= getBits (data, lOffset, 8);	
 	      int flength	= getBits (data, lOffset + 8, 16);
 //	      int crc		= getBits (data, lOffset + 3 * 8, 8);
-//#if 0
+#if 0
 	      fprintf (stderr, "segment %d, length %d\n",
 	                                 compInd, flength);
 	      for (int i = 5; i < flength; i ++)
 	         fprintf (stderr, "%c", buffer [i]);
 	      fprintf (stderr, "\n");
-//#endif
+#endif
 	      lOffset	+= (flength + 5) * 8;
 	      llengths -= flength + 5;
 	   } while (llengths > 10);
 	}
+	fprintf (stderr, "encrypted data\n");
         return offset + length * 8;
 }
 

@@ -22,8 +22,8 @@
  *	MOT handling is a crime, here we have a single class responsible
  *	for handling a MOT directory
  */
-#ifndef	__MOT_DIRECTORY__
-#define	__MOT_DIRECTORY__
+
+#pragma once
 
 #include	"mot-object.h"
 #include	"dab-api.h"
@@ -69,5 +69,4 @@ private:
 	motComponentType	*motComponents;
 };
 
-#endif
 

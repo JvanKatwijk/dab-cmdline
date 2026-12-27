@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2013 .. 2017
+ *    Copyright (C) 2013 .. 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -22,6 +22,7 @@
 #include	"fic-handler.h"
 #include	"msc-handler.h"
 #include	"protTables.h"
+#include	"dab-params.h"
 //
 //	The 3072 bits of the serial motherword shall be split into
 //	24 blocks of 128 bits each.
@@ -43,15 +44,14 @@
 	                                      viterbiSpiral (768),
 //	                                      viterbiHandler (768),
 	                                      fibHandler (p,
-	                                                    userData),
-	                                                    params (p -> dabMode) {
+	                                                    userData) {
 int16_t	i, j, k;
 int16_t	local	= 0;
 
 	this	-> fib_qualityHandler	= p ->  fib_quality_Handler;
 	this	-> userData		= userData;
 	index		= 0;
-	BitsperBlock	= 2 * params. get_carriers ();
+	BitsperBlock	= 2 * get_carriers ();
 	ficno		= 0;
 	ficBlocks	= 0;
 	ficMissed	= 0;
@@ -125,15 +125,13 @@ int16_t	local	= 0;
   */
 void	ficHandler::process_ficBlock (std::vector<int16_t> data,
 	                              int16_t blkno) {
-int32_t	i;
-
 	if (blkno == 1) {
 	   index = 0;
 	   ficno = 0;
 	}
 //
 	if ((1 <= blkno) && (blkno <= 3)) {
-	   for (i = 0; i < BitsperBlock; i ++) {
+	   for (int i = 0; i < BitsperBlock; i ++) {
 	      ofdm_input [index ++] = data [i];
 	      if (index >= 2304) {
 	         process_ficInput (ficno);
@@ -193,6 +191,7 @@ int16_t	inputCount	= 0;
 	      show_ficCRC (false);
 	      continue;
 	   }
+
 	   show_ficCRC (true);
 	   fibProtector. lock ();
 	   fibHandler. process_FIB (p, ficno);
@@ -200,7 +199,7 @@ int16_t	inputCount	= 0;
 	}
 }
 
-void	ficHandler::clearEnsemble (void) {
+void	ficHandler::clearEnsemble () {
 	fibProtector. lock ();
 	fibHandler. clear_ensemble ();
 	fibProtector. unlock ();

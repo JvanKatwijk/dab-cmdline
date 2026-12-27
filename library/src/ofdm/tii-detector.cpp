@@ -28,7 +28,7 @@
 #include	"tii-detector.h"
 #include	<cstdio>
 #include	<cinttypes>
-//
+#include	"dab-params.h"
 
 #define	SECTION_SIZE	192
 #define	NR_SECTIONS	4
@@ -113,13 +113,12 @@ uint8_t patternTable [] = {
 	0360		// 1 1 1 1 0 0 0 0		69
 };
 
-		TII_Detector::TII_Detector (uint8_t dabMode): 
-	                                      params (dabMode),
-	                                      theTable (dabMode),
-	                                      T_u (params. get_T_u ()),
-                                              T_g (params. get_T_g ()),
-                                             carriers (params. get_carriers ()),
-	                                      my_fftHandler (dabMode) {
+		TII_Detector::TII_Detector (): 
+	                               theTable (),
+	                               T_u (get_T_u ()),
+                                       T_g (get_T_g ()),
+                                       carriers (get_carriers ()),
+	                               my_fftHandler (get_T_u (), false) {
 
 	
 	nullSymbolBuffer. resize (T_u);
@@ -159,7 +158,7 @@ std::vector<Complex> tmpBuffer (T_u);
 
 	for (int i = 0; i < T_u; i ++)
            tmpBuffer [i] = v [T_g + i] * window [i];
-	my_fftHandler. fft (tmpBuffer.data());
+	my_fftHandler. fft (tmpBuffer);
 	for (int i = 0; i < T_u; i ++)
 	   nullSymbolBuffer [i] += tmpBuffer [i];
 }

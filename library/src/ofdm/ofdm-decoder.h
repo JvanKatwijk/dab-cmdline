@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2016, 2017
+ *    Copyright (C) 2016, 2025
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Programming
  *
@@ -31,19 +31,15 @@
 #include	"freq-interleaver.h"
 #include	"fft-handler.h"
 
-class	dabParams;
-
 class	ofdmDecoder {
 public:
-		ofdmDecoder		(uint8_t	dabMode,
-                                         RingBuffer<std::complex<float>> *);
-		~ofdmDecoder		(void);
+		ofdmDecoder		(RingBuffer<std::complex<float>> *);
+		~ofdmDecoder		();
 	void	processBlock_0		(std::complex<float> *);
 	void	decode			(std::complex<float> *,
 	                                       int32_t n, int16_t *);
 private:
-	dabParams	params;
-	fft_handler	my_fftHandler;
+	fftHandler	my_fftHandler;
 	interLeaver	myMapper;
         RingBuffer<std::complex<float>> *iqBuffer;
 	int		cnt;
@@ -52,9 +48,15 @@ private:
 	int32_t		T_g;
 	int32_t		carriers;
 	int32_t		nrBlocks;
-	int16_t		getMiddle	();
+	float		meanValue;
+	float		sqrt_2;
+	float		snr;
 	std::vector <complex<float> >	phaseReference;
-	std::complex<float>	*fft_buffer;
+	std::vector <std::complex<float>>	fftBuffer;
+        std::vector<float>	sigmaSQ_Vector;
+        std::vector<float>	meanLevelVector;
+        std::vector<float>	meanNullSymbVector;
+        std::vector<float>	meanPowerVector; 
 	int32_t		blockIndex;
 };
 

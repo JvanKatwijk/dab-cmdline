@@ -1,13 +1,10 @@
 #
 /*
  *    Copyright (C) 2013 .. 2017
- *	updated 2023
- *
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
  *    This file is part of the DAB-library
- *
  *    DAB-library is free software; you can redistribute it and/or modify
  *    it under the terms of the GNU General Public License as published by
  *    the Free Software Foundation; either version 2 of the License, or
@@ -19,58 +16,59 @@
  *    GNU General Public License for more details.
  *
  *    You should have received a copy of the GNU General Public License
- *    along with DAB-library-J; if not, write to the Free Software
+ *    along with DAB-library; if not, write to the Free Software
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
- */
-#
-/*
- * 	MSC data
  */
 #
 #pragma once
 
 #include	<stdio.h>
-#include	<stdint.h>
 #include	<thread>
-#include	<vector>
 #include	<mutex>
+#include	<condition_variable>
 #include	<atomic>
-#include	"dab-constants.h"
+#include	<vector>
 #include	"dab-api.h"
-#include	"dab-params.h"
-#include	"freq-interleaver.h"
+#include	"virtual-backend.h"
+#include	"ringbuffer.h"
+#include	"dab-semaphore.h"
 
-class	virtualBackend;
+class	backendBase;
+class	protection;
+class	audioSink;
 
-using namespace std;
-class mscHandler {
+class	audioBackend:public virtualBackend {
 public:
-		mscHandler		(API_struct *,
-	                                 void		*);
-		~mscHandler		();
-	void	process_mscBlock	(std::vector<int16_t> &, int16_t);
-	void	set_audioChannel	(audiodata	&);
-	void	set_dataChannel		(packetdata     &);
-	void	reset			();
-	void	stop			();
-	void	start			();
+	audioBackend	(audiodata *, API_struct *, void	*);
+	~audioBackend	();
+int32_t	process		(int16_t *, int16_t);
+void	stopRunning	();
+void	start		();
 private:
-	API_struct	*p;
-	dabParams	params;
-	audioOut_t	soundOut;
-	dataOut_t	dataOut;
-	bytesOut_t	bytesOut;
-	programQuality_t programQuality;
-	motdata_t	motdata_Handler;
-	void		*userData;
-	std::atomic<bool>	running;
-	std::mutex	locker;
-	std::vector<complex<float> > phaseReference;
-	std::vector<virtualBackend *>theBackends;
-	int16_t		cifCount;
-	std::atomic<bool> work_to_do;
-	int16_t		BitsperBlock;
-	int16_t		numberofblocksperCIF;
-};
+	void		run		();
+	void		processSegment	(int16_t *);
 
+	std::atomic<bool>	running;
+	std::thread	threadHandle;
+	uint8_t		dabModus;
+	int16_t		fragmentSize;
+	int16_t		bitRate;
+	bool		shortForm;
+	int16_t		protLevel;
+	std::vector<uint8_t> outV;
+	std::vector<uint8_t> disperseVector;
+	int16_t		**interleaveData;
+	int16_t		interleaverIndex;
+	int16_t		countforInterleaver;
+	std::vector<int16_t> tempX;
+
+	Semaphore	freeSlots;
+	Semaphore	usedSlots;
+	int16_t		nextIn;
+	int16_t		nextOut;
+	int16_t		*theData [20];
+
+	protection	*protectionHandler;
+	backendBase	*our_backendBase;
+};
 

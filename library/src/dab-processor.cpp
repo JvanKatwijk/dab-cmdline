@@ -24,7 +24,7 @@
 #include	"device-handler.h"
 #include	"timesyncer.h"
 #include	"dab-api.h"
-
+#include	"dab-params.h"
 /**
   *	\brief dabProcessor
   *	The dabProcessor class is the driver of the processing
@@ -38,15 +38,12 @@
 	                                 RingBuffer<std::complex<float>> *
 	                                                  iqBuffer,
 	                                 void		*userData):
-	                                    params (p -> dabMode),
 	                                    myReader (this,
 	                                              inputDevice,
 	                                              spectrumBuffer),
-	                                    phaseSynchronizer (p -> dabMode,
-	                                                       DIFF_LENGTH),
-	                                    my_TII_Detector (p -> dabMode),
-	                                    my_ofdmDecoder (p -> dabMode,
-	                                                    iqBuffer),
+	                                    phaseSynchronizer (DIFF_LENGTH),
+	                                    my_TII_Detector (),
+	                                    my_ofdmDecoder (iqBuffer),
 	                                    my_ficHandler (p,
 	                                                   userData),
 	                                    my_mscHandler  (p,
@@ -57,14 +54,14 @@
 	this	-> programdataHandler	= p -> programdata_Handler;
 	this	-> show_tii		= p -> tii_data_Handler;
 	this	-> userData		= userData;
-	this	-> T_null		= params. get_T_null ();
-	this	-> T_s			= params. get_T_s ();
-	this	-> T_u			= params. get_T_u ();
-	this	-> T_g			= params. get_T_g();
-	this	-> T_F			= params. get_T_F ();
-	this	-> nrBlocks		= params. get_L ();
-	this	-> carriers		= params. get_carriers ();
-	this	-> carrierDiff		= params. get_carrierDiff ();
+	this	-> T_null		= get_T_null ();
+	this	-> T_s			= get_T_s ();
+	this	-> T_u			= get_T_u ();
+	this	-> T_g			= get_T_g ();
+	this	-> T_F			= get_T_F ();
+	this	-> nrBlocks		= get_L ();
+	this	-> carriers		= get_carriers ();
+	this	-> carrierDiff		= get_carrierDiff ();
 	this	-> tii_counter		= 0;
 	this	-> threshold		= p -> thresholdValue;
 	isSynced			= false;
@@ -165,7 +162,7 @@ Check_endofNull:
 	         syncsignalHandler (false, userData);
 	         index_attempts	= 0;
 	      }
-	      fprintf (stderr, "startIndex %d\n", startIndex);
+//	      fprintf (stderr, "startIndex %d\n", startIndex);
 	      goto notSynced;
 	   }
 
@@ -195,6 +192,7 @@ SyncOnPhase:
 //	if correction is needed (known by the fic handler)
 //	we compute the coarse offset in the phaseSynchronizer
 	   correctionNeeded = !my_ficHandler. syncReached ();
+//	   fprintf (stderr, "correctionNeeded %d\n", correctionNeeded);
 	   if (correctionNeeded) {
 	      int correction  = phaseSynchronizer.
 	                                  estimateOffset (ofdmBuffer. data ());
@@ -212,7 +210,7 @@ SyncOnPhase:
 //	corresponding samples in the datapart.
 ///	and similar for the (params. L - 4) MSC blocks
 	   FreqCorr		= std::complex<float> (0, 0);
-	   std::vector<int16_t> ibits (2 * params. get_carriers ());
+	   std::vector<int16_t> ibits (2 * get_carriers ());
 	   for (int ofdmSymbolCount = 1;
 	        ofdmSymbolCount < (uint16_t)nrBlocks; ofdmSymbolCount ++) {	
 	      myReader. getSamples (ofdmBuffer. data (),
@@ -254,26 +252,23 @@ SyncOnPhase:
  *      The TII data is encoded in the null period of the
  *      odd frames
  */
-	   if (params. get_dabMode () == 1) {
-	      if (wasSecond (my_ficHandler. get_CIFcount (), &params)) {
-	         my_TII_Detector. addBuffer (ofdmBuffer);
-	         if (++tii_counter >= 4) {
-	            std::vector<tiiData> res =
-	                  my_TII_Detector. processNULL (threshold);
-	            if ((res. size () > 0) && (show_tii != nullptr)) {
-	               uint8_t the_ecc	= my_ficHandler. get_ecc ();
-	               uint16_t the_EId	= my_ficHandler. get_EId ();
-	               for (auto &d : res) {
-	                  d. ecc	= the_ecc;
-	                  d. EId	= the_EId;
-	                  show_tii (&d, userData);
-	               }
+	   if (wasSecond (my_ficHandler. get_CIFcount ())) {
+	      my_TII_Detector. addBuffer (ofdmBuffer);
+	      if (++tii_counter >= 4) {
+	         std::vector<tiiData> res =
+	               my_TII_Detector. processNULL (threshold);
+	         if ((res. size () > 0) && (show_tii != nullptr)) {
+	            uint8_t the_ecc	= my_ficHandler. get_ecc ();
+	            uint16_t the_EId	= my_ficHandler. get_EId ();
+	            for (auto &d : res) {
+	               d. ecc	= the_ecc;
+	               d. EId	= the_EId;
+	               show_tii (&d, userData);
 	            }
-	            tii_counter = 0;
-	            my_TII_Detector. reset ();
 	         }
+	         tii_counter = 0;
+	         my_TII_Detector. reset ();
 	      }
-
 	   }
 	   if (fineOffset > carrierDiff / 2) {
 	      coarseOffset += carrierDiff;
@@ -327,8 +322,8 @@ bool	dabProcessor::signalSeemsGood		() {
 //	to be handled by delegates
 uint8_t dabProcessor::serviceType		(const std::string &s) {
 int index	= my_ficHandler. getServiceComp (s);
-//	fprintf (stderr, "for service %s we find index %d\n",
-//	                  s. c_str (), index);
+	fprintf (stderr, "for service %s we find index %d\n",
+	                  s. c_str (), index);
 	return my_ficHandler. serviceType (index);
 }
 
@@ -388,16 +383,7 @@ std::string dabProcessor::get_ensembleName	() {
 	return my_ficHandler. get_ensembleName ();
 }
 
-bool    dabProcessor::wasSecond (int16_t cf, dabParams *p) {
-	switch (p -> get_dabMode ()) {
-	   default:
-	   case 1:
+bool    dabProcessor::wasSecond (int16_t cf) {
 	      return (cf & 07) >= 4;
-	   case 2:
-	   case 3:
-	      return (cf & 02);
-	   case 4:
-	      return (cf & 03) >= 2;
-	}
 }
 

@@ -1,10 +1,11 @@
 #
 /*
- *    Copyright (C) 2016, 2017
+ *    Copyright (C) 2016, 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
- *    Lazy Chair Programming
+ *    Lazy Chair Computing
  *
  *    This file is part of the DAB-library
+ *
  *    DAB-library is free software; you can redistribute it and/or modify
  *    it under the terms of the GNU General Public License as published by
  *    the Free Software Foundation; either version 2 of the License, or
@@ -25,27 +26,26 @@
 #include	<stdio.h>
 #include	<stdint.h>
 #include	<vector>
+#include	"phasetable.h"
 #include	"dab-constants.h"
+#include	"fft-handler.h"
 #include	"dab-params.h"
 
-struct phasetableElement {
-	int32_t	kmin, kmax;
-	int32_t i;
-	int32_t n;
-};
-
-
-class phaseTable {
+class phaseReference : public phaseTable {
 public:
-		phaseTable 	(int16_t);
-		~phaseTable	();
-	std::vector<std::complex<float>>        refTable;
-	float	get_Phi		(int32_t);
+		phaseReference (int16_t);
+		~phaseReference	();
+	int32_t	findIndex	(std::complex<float> *, int);
+	int16_t	estimateOffset	(std::complex<float> *);
 private:
-	dabParams	params;
-	int16_t		T_u;
-	struct phasetableElement	*currentTable;
-	int16_t		Mode;
-	int32_t		h_table (int32_t i, int32_t j);
+	std::vector<std::complex<float>>        refTable;
+	std::vector<std::complex<float>>	fftBuffer;
+	std::vector<float>      phaseDifferences;
+	int32_t			T_u;
+	int32_t			T_g;
+	int16_t			diff_length;
+	int16_t			shiftFactor;
+	fftHandler		fftForward;
+	fftHandler		fftBackward;
 };
 

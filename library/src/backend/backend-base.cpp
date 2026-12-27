@@ -23,10 +23,10 @@
  */
 #include	"backend-base.h"
 
-	backendBase::backendBase (void) {
+	backendBase::backendBase	() {
 }
 
-	backendBase::~backendBase	(void) {
+	backendBase::~backendBase	() {
 }
 
 void	backendBase::addtoFrame	(uint8_t *v) {

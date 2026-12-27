@@ -179,10 +179,46 @@ std::vector<uint8_t> data;
 //	the size of the latest xpadfield that had a CI_flag != 0
 	if (CI_flag == 0) {
 	   if (mscGroupElement && (xpadLength > 0)) {
-	      data. resize (xpadLength);
-	      for (j = 0; j < xpadLength; j ++)
-	         data [j] = b [last - j];
-	      add_MSC_element (data);
+	      if (xpadLength > 0) {
+                 if (last < xpadLength - 1) {
+//	            qWarning () <<
+	                   "handle_variablePAD: last < xpadLength - 1\n";
+                    return;
+	         }
+	         for (int j = 0; j < xpadLength; j ++) {
+	            if (last - j >= 0)
+	               data. push_back (b [last - j]);
+	         }
+
+	         switch (last_appType) {
+// Dynamic label segment, start of X-PAD data group
+	            case 2:
+// Dynamic label segment, continuation of X-PAD data group
+	            case 3:
+	               dynamicLabel((uint8_t *)(data.data()), xpadLength, 3);
+	               break;
+
+	            case  4:
+	            case  5:
+	            case  6:
+	            case  7:
+	            case  8:
+	            case  9:
+	            case 10:
+	            case 11:
+	               fprintf (stderr, "User defined application type %d\n",
+	                                                  last_appType);
+	               break;
+	
+	            case 12:   // MOT, start of MSC data group
+	            case 13:   // MOT, continuation of MSC data group
+	               if (mscGroupElement)
+	                  add_MSC_element(data);
+	               break;
+	            default:
+	               break;
+	         }
+	      }
 	   }
 	   return;
 	}
@@ -232,9 +268,13 @@ std::vector<uint8_t> data;
 	                        data. size (), CI_table [i]);
 	         break;
 
-	      case 12:
-	         new_MSC_element (data);
-	         break;
+//      Unfortunately, the appType is neither defined in the DAB standard
+//      nor in the journaline spec,
+              case 4:   // start of MSCdatagroup for journaline
+              case 12:   // start of MSCdataGroup
+                 new_MSC_element (data);
+                 break;
+              case 5:   // continuation for an MSCdataGroup
 
  	      case 13:
 	         add_MSC_element (data);

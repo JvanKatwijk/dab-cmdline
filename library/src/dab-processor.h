@@ -30,7 +30,6 @@
 #include	<atomic>
 #include	<stdint.h>
 #include	<vector>
-#include	"dab-params.h"
 #include	"phasereference.h"
 #include	"ofdm-decoder.h"
 #include	"fic-handler.h"
@@ -75,7 +74,6 @@ public:
 	void		clearEnsemble		();
 private:
 	deviceHandler	*inputDevice;
-	dabParams	params;
 	sampleReader	myReader;
 	phaseReference	phaseSynchronizer;
 	TII_Detector	my_TII_Detector;
@@ -101,7 +99,7 @@ private:
 	int32_t		nrBlocks;
 	int32_t		carriers;
 	int32_t		carrierDiff;
-	bool		wasSecond	(int16_t, dabParams *);
+	bool		wasSecond	(int16_t);
 	int		tii_counter;
 virtual	void		run		();
 };

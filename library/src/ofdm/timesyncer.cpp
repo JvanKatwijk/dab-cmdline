@@ -29,7 +29,7 @@
 	myReader	= mr;
 }
 
-	timeSyncer::~timeSyncer	(void) {}
+	timeSyncer::~timeSyncer	() {}
 
 int	timeSyncer::sync (int T_null, int T_F) {
 float	cLevel		= 0;

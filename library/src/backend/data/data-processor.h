@@ -49,7 +49,7 @@ private:
 	int16_t		packetAddress;
 	uint8_t		DGflag;
 	int16_t		FEC_scheme;
-	int16_t		expectedIndex;
+	int16_t		last_cntIdx;
 	std::vector<uint8_t>	series;
 	int16_t		fillPointer;
 	bool		assembling;
@@ -70,7 +70,7 @@ private:
 	void		registerFEC		(uint8_t *, int);
 	void		clear_FECtable		();
 	bool		FEC_complete		();
-	void		handle_RSpackets	(std::vector<uint8_t> &);
+	void		handle_RSpackets	(const std::vector<uint8_t> &);
 	void		handle_RSpacket		(uint8_t *, int16_t);
 	int		addPacket		(uint8_t *, 
 	                                         std::vector<uint8_t> &, int);

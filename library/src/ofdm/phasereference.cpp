@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2016, 2017
+ *    Copyright (C) 2016, 2026
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -23,6 +23,7 @@
 #include	"phasereference.h" 
 #include	"string.h"
 #include	"dab-params.h"
+
 /**
   *	\class phaseReference
   *	Implements the correlation that is used to identify
@@ -30,21 +31,20 @@
   *	the first non-null block of a frame
   *	The class inherits from the phaseTable.
   */
-	phaseReference::phaseReference (uint8_t	dabMode,
-	                                int16_t	diff_length):
-	                                     phaseTable (dabMode),
-	                                     params (dabMode),
-	                                     my_fftHandler (dabMode) {
+	phaseReference::phaseReference (int16_t	diff_length):
+	                                     phaseTable (),
+	                                     fftBuffer (get_T_u ()),
+	                                     fftForward (get_T_u (), false),
+	                                     fftBackward (get_T_u (), true) {
 int32_t	i;
 float	Phi_k;
-        this    -> T_u          = params. get_T_u ();
-        this    -> T_g          = params. get_T_g ();
+        this    -> T_u		= get_T_u ();
+        this    -> T_g		= get_T_g ();
         this    -> diff_length  = diff_length;
         refTable.               resize (T_u);
         phaseDifferences.       resize (diff_length);
-        fft_buffer              = my_fftHandler. getVector ();
 
-        for (i = 1; i <= params. get_carriers () / 2; i ++) {
+        for (i = 1; i <= get_carriers () / 2; i ++) {
            Phi_k =  get_Phi (i);
            refTable [i] = std::complex<float> (cos (Phi_k), sin (Phi_k));
            Phi_k = get_Phi (-i);
@@ -79,24 +79,24 @@ int32_t	maxIndex	= -1;
 float	sum		= 0;
 float	Max		= -10000;
 
-	memcpy (fft_buffer, v, T_u * sizeof (std::complex<float>));
-	my_fftHandler. do_FFT ();
+	memcpy (fftBuffer. data (), v, T_u * sizeof (std::complex<float>));
+	fftForward. fft (fftBuffer);
 
 //	into the frequency domain, now correlate
 	for (i = 0; i < T_u; i ++) 
-	   fft_buffer [i] *= conj (refTable [i]);
+	   fftBuffer [i] *= conj (refTable [i]);
 //	and, again, back into the time domain
-	my_fftHandler. do_iFFT ();
+	fftBackward. fft (fftBuffer);
 /**
   *	We compute the average signal value ...
   */
 	for (i = 0; i < T_u / 2; i ++) 
-	   sum += abs (fft_buffer [i]);
+	   sum += abs (fftBuffer [i]);
 
 	sum /= (T_u / 2);
 
 	for (i = 0; i < 50; i ++) {
-	   float absValue = abs (fft_buffer [T_g - 40 + i]);
+	   float absValue = abs (fftBuffer [T_g - 40 + i]);
 	   if (absValue > Max) {
 	      maxIndex = T_g - 40 + i;
 	      Max = absValue;
@@ -122,15 +122,15 @@ float   computedDiffs [SEARCH_RANGE + diff_length + 1];
 #endif
 
 	for (i = 0; i < T_u; i ++)
-	   fft_buffer [i] = v [i];
+	   fftBuffer [i] = v [i];
 
-	my_fftHandler. do_FFT ();
+	fftForward. fft (fftBuffer);
 
 	for (i = T_u - SEARCH_RANGE / 2;
 	     i < T_u + SEARCH_RANGE / 2 + diff_length; i ++) 
 	   computedDiffs [i - (T_u - SEARCH_RANGE / 2)] =
-	      arg (fft_buffer [(i - shiftFactor) % T_u] *
-	           conj (fft_buffer [(i - shiftFactor + 1) % T_u]));
+	      arg (fftBuffer [(i - shiftFactor) % T_u] *
+	           conj (fftBuffer [(i - shiftFactor + 1) % T_u]));
 
 	for (i = 0; i < SEARCH_RANGE + diff_length; i ++)
 	   computedDiffs [i] *= computedDiffs [i];
@@ -156,6 +156,8 @@ float   computedDiffs [SEARCH_RANGE + diff_length + 1];
               Mmax = sum_2;
               index_2 = i;
            }
+	   fprintf (stderr, "index_1 %d, index_2 %d\n",
+	                                     index_1, index_2);
         }
 
         return index_1 == index_2 ? index_1 - T_u : 100;

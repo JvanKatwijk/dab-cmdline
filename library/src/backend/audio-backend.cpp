@@ -116,7 +116,7 @@ int16_t	i;
 
 }
 
-void	audioBackend::start		(void) {
+void	audioBackend::start		() {
 	running. store (true);
 	threadHandle = std::thread (&audioBackend::run, this);
 }
@@ -135,9 +135,8 @@ int32_t	audioBackend::process	(int16_t *v, int16_t cnt) {
 
 const	int16_t interleaveMap [] = {0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15};
 void    audioBackend::processSegment (int16_t *Data) {
-int16_t i;
 
-        for (i = 0; i < fragmentSize; i ++) {
+        for (int i = 0; i < fragmentSize; i ++) {
            tempX [i] = interleaveData [(interleaverIndex +
                                         interleaveMap [i & 017]) & 017][i];
            interleaveData [interleaverIndex][i] = Data [i];
@@ -158,13 +157,13 @@ int16_t i;
 	                                  outV. data ());
 //
 //      and the energy dispersal
-	for (i = 0; i < bitRate * 24; i ++)
+	for (int i = 0; i < bitRate * 24; i ++)
 	   outV [i] ^= disperseVector [i];
 
 	our_backendBase -> addtoFrame (outV. data ());
 }
 
-void    audioBackend::run       (void) {
+void    audioBackend::run       () {
 
         while (running. load ()) {
            while (!usedSlots. tryAcquire (200))
@@ -176,7 +175,7 @@ void    audioBackend::run       (void) {
 
 //
 //	It might take a msec for the task to stop
-void	audioBackend::stopRunning (void) {
+void	audioBackend::stopRunning () {
 	if (running. load ()) {
 	   running. store (false);
 	   threadHandle. join ();

@@ -1,6 +1,6 @@
 #
 /*
- *    Copyright (C) 2008 .. 2017
+ *    Copyright (C) 2008 .. 2020
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
@@ -23,48 +23,37 @@
 #include	"fft-handler.h"
 #include	<cstring>
 
-	fft_handler::fft_handler (uint8_t dabMode): p (dabMode) {
-	int i;
-	this	-> fftSize	= p. get_T_u ();
-	vector	= (complex<float> *)
-	                fftwf_malloc (sizeof (complex<float>) * fftSize);
-	for (i = 0; i < fftSize; i ++)
-	   vector [i] = std::complex<float> (0, 0);
-	plan	= fftwf_plan_dft_1d (fftSize,
-	                            reinterpret_cast <fftwf_complex *>(vector),
-	                            reinterpret_cast <fftwf_complex *>(vector),
-	                            FFTW_FORWARD, FFTW_ESTIMATE);
+	fftHandler::fftHandler	(int size, bool dir) {
+	this	-> size		= size;
+	this	-> dir		= dir;
+
+	fftVector		= (std::complex<float> *)
+	                          fftwf_malloc (sizeof (std::complex<float>) * size);
+	plan			= fftwf_plan_dft_1d (size,
+	                           reinterpret_cast <fftwf_complex *>(fftVector),
+                                   reinterpret_cast <fftwf_complex *>(fftVector),
+	                           dir ? FFTW_BACKWARD : FFTW_FORWARD,
+	                           FFTW_ESTIMATE);
 }
 
-	fft_handler::~fft_handler (void) {
-	   fftwf_destroy_plan (plan);
-	   fftwf_free (vector);
+	fftHandler::~fftHandler	() {
+	fftwf_destroy_plan (plan);
+	fftwf_free (fftVector);
 }
 
-void	fft_handler::fft	(Complex *v) {
-	for (int i = 0; i < fftSize; i ++)
-	   vector [i] = v [i];
+void	fftHandler::fft		(std::vector<std::complex<float>> &v) {
+	fft (v. data ());
+}
+
+void	fftHandler::fft		(std::complex<float>  *v) {
+	for (int i = 0; i < size; i ++)
+	   fftVector [i] = v [i];
 	fftwf_execute (plan);
-	for (int i = 0; i < fftSize; i ++)
-	   v [i] = vector [i];
-}
-
-complex<float>	*fft_handler::getVector () {
-	return vector;
-}
-//
-void	fft_handler::do_FFT () {
-	fftwf_execute (plan);
-}
-
-//	Note that we do not scale in case of backwards fft,
-//	not needed for our applications
-void	fft_handler::do_iFFT (void) {
-int	i;
-	for (i = 0; i < fftSize; i ++)
-	   vector [i] = conj (vector [i]);
-	fftwf_execute (plan);
-	for (i = 0; i < fftSize; i ++)
-	   vector [i] = conj (vector [i]);
+	if (dir)
+	   for (int i = 0; i < size; i ++)
+	      v [i] = fftVector [i] / (float)size;
+	else
+	   for (int i = 0; i < size; i ++)
+	      v [i] = fftVector [i];
 }
 

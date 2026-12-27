@@ -54,9 +54,8 @@
 	FECVector. resize (9 * 22);
 	for (int i = 0; i < 9; i ++)
 	   FEC_table [i] = false;
-
 	fillPointer	= 0;
-	fprintf (stderr, "** DBG: dataProcessor: appType=%d FEC=%d DSCTy=%d (", pd -> appType, FEC_scheme, pd -> DSCTy);
+	fprintf (stderr, "** DBG: dataProcessor: appType=%d FEC=%d DSCTy=%d, addr\n", pd -> appType, FEC_scheme, pd -> DSCTy, pd -> packetAddress);
 	switch (DSCTy) {
 	   default:
 	      fprintf (stderr, "DSCTy %d not supported\n", DSCTy);
@@ -64,6 +63,9 @@
 	      break;
 
 	   case 5:
+//	      if (appType == 0x44a)
+//	         my_dataHandler. reset (new journalineController (mr));
+//	      else
 //	      if (appType == 1500)
 //	         my_dataHandler = new adv_dataHandler ();	// a dummy one
 //	      else
@@ -77,6 +79,10 @@
 	      }
 	      break;
 
+	   case 44:
+//	      my_dataHandler. reset (new journalineController (mr));
+	      break;
+
 	   case 60:
 	      my_dataHandler	= new motHandler (p -> motdata_Handler, ctx);
 	      break;
@@ -85,8 +91,9 @@
 
 	running. store (true);
 	assembling	= false;
+	last_cntIdx	= 0;
 }
-	dataProcessor::~dataProcessor() {
+	dataProcessor::~dataProcessor () {
 	running. store (false);
 	delete		my_dataHandler;
 }
@@ -104,18 +111,18 @@ void	dataProcessor::addtoFrame (uint8_t  *outV) {
 	      handlePackets (outV, 24 * bitRate);
 }
 //
-void	dataProcessor::handlePackets (uint8_t *dataL, int16_t length) {
-uint8_t *data = dataL;
+void	dataProcessor::handlePackets (uint8_t *data, int16_t length) {
 	while (running. load ()) {
 //	pLength is in bits
 	   int32_t pLength = (getBits_2 (data, 0) + 1) * 24 * 8;
 	   if (length < pLength)	// be on the safe side
 	      return;
 
-	   if (!FEC_scheme) 
-	      handlePacket (data);
-	   else
+	   const uint16_t paddr = getBits (data, 6, 10);
+	   if ((paddr == 1022) || FEC_scheme)
 	      handleRSPacket (data);
+	   else
+              handlePacket (data);
 //
 //	prepare for the next round
 	   length -= pLength;
@@ -131,10 +138,12 @@ static int expected_cntidx = 0;
 	uint8_t Length	= (getBits (vec, 0, 2) + 1) * 24;
 	if (!check_CRC_bits (vec, Length * 8)) {
 //	   fprintf (stderr, "crc fails %d\n", Length);
+//	   assembling	= false;
 	   return;
 	}
 //	fprintf (stderr, "packet crc OK %d\n", Length);
 
+//	TS 300 401 5.3.2.0
 //	Continuity index:
 	uint8_t cntIdx	= getBits (vec, 2, 2);
 //	First/Last flag:
@@ -142,19 +151,31 @@ static int expected_cntidx = 0;
 //	Packet address
 	uint16_t paddr	= getBits (vec, 6, 10);
 //	Useful data length
-	uint8_t udlen	= getBits (vec, 17,7); 
-	if (udlen == 0)
+	uint8_t udlen	= getBits (vec, 17, 7); 
+
+	if (paddr != packetAddress)	// wrong address
 	   return;
 
-	if (paddr != packetAddress)
-	   return;
-	if (cntIdx != expected_cntidx) {
+//	just wait for the next one
+        if ((cntIdx == last_cntIdx) && (flflg != 2))
+           return;
+
+	if (cntIdx != (last_cntIdx + 1) % 4) {
 //	   fprintf (stderr, "packet cntIdx %d expected %d address %d\n",
-//	                                cntIdx, expected_cntidx, paddr);
-	   expected_cntidx = 0;
-	   return;
-	}
-	expected_cntidx = (cntIdx + 1) % 4;
+//	                                     cntIdx, last_cntIdx, paddr);
+//      packet is OK, so try to process it
+//      which obviously  only makes sense if flflg == 2,
+           assembling = false;
+        }
+
+	last_cntIdx = cntIdx;
+
+        if (udlen > Length - 5) {
+           fprintf (stderr, "packet udlen %d is larger than max payload %d\n",
+                       udlen, Length - 5);
+           assembling = false;
+           return;
+        }
 
 	switch (flflg) {
 	   case 2:  // First data group packet
@@ -165,8 +186,9 @@ static int expected_cntidx = 0;
 	      return;
 
 	   case 0:    // Intermediate data group packet
-	      if (assembling) {
-	         int currentLength = series. size ();
+	      if (!assembling)
+	         return;
+	      {  int currentLength = series. size ();
 	         if (currentLength + udlen * 8 > 4 * 8192) {
 	            assembling = false;
 //	            fprintf (stderr, "too large???\n");
@@ -181,7 +203,7 @@ static int expected_cntidx = 0;
 	   case 1:  // Last data group packet
 	      if (assembling) {
 	         int currentLength = series. size ();
-	         if (currentLength + udlen * 8 > 4 * 8192) {
+	         if (currentLength + udlen * 8 > 8 * 8220) {
 	            assembling = false;
 //	            fprintf (stderr, "too large???\n");
 	            return;
@@ -189,12 +211,13 @@ static int expected_cntidx = 0;
 	         series. resize (currentLength + udlen * 8);
 	         for (int i = 0; i < udlen * 8; i ++)
 	            series [currentLength + i] = vec [3 * 8 + i];
-	         assembling = false;
 //
 //	Note, we are sending the UNPROCESSED mscdatagroup to the
 //	appropriate handler
-	         my_dataHandler	-> add_mscDatagroup (series);
+	         if (series. size () > 0)
+	            my_dataHandler	-> add_mscDatagroup (series);
 	         series. resize (0);
+	         assembling = false;
 	      }
 	      return;
 
@@ -202,8 +225,10 @@ static int expected_cntidx = 0;
 	         series. resize (udlen * 8);
 	         for (int i = 0; i < udlen * 8; i ++)
 	            series [i] = vec [3 * 8 + i];
-	         my_dataHandler -> add_mscDatagroup (series);
+	         if (series. size () > 0)
+	            my_dataHandler -> add_mscDatagroup (series);
 	         series. resize (0);
+	         assembling = false;
               }
 	      return;
 
@@ -225,13 +250,17 @@ uint16_t address	= getBits (vec, 6, 10);
 //	with data, next 9 * 22 bytes RS data
 	if ((pLength == 24) && (address == 1022)) {	// RS packet
 	   uint8_t counter = getBits (vec, 2, 4);
-	   registerFEC (vec, counter);
-	   if ((counter == 8) && FEC_complete ()) {
-	      processRS (AppVector, FECVector);
-	      handle_RSpackets (AppVector);
-	      clear_FECtable ();
-	      fillPointer = 0;
+	   if (counter < 9) {		// so hoort het
+	      registerFEC (vec, counter);
+	      if ((counter == 8) && FEC_complete ()) {
+	         processRS (AppVector, FECVector);
+	         handle_RSpackets (AppVector);
+	         clear_FECtable ();
+	         fillPointer = 0;
+	      }
 	   }
+	   else
+	      fprintf (stderr, "Foute counter: %d\n", counter);
 	}
 	else {
 //	addPacket checks the size and sets fillPointer to 0 if erroneous
@@ -251,6 +280,7 @@ int	dataProcessor::addPacket (uint8_t *vec,
 	                          std::vector<uint8_t> &theBuffer,
 	                          int fillPointer) {
 	int16_t	packetLength	= (getBits_2 (vec, 0) + 1) * 24;
+
 //	Assert theBuffer. size () == RDIMS * FRAMESIZE + 48
 	if ((uint32_t)fillPointer + packetLength > theBuffer. size ()) {
 	   clear_FECtable ();
@@ -264,7 +294,7 @@ int	dataProcessor::addPacket (uint8_t *vec,
 	   if ((uint32_t)fillPointer + i >= theBuffer. size ())
 	      fprintf (stderr, "%d is too large\n", fillPointer + i);
 	   else
-	   theBuffer [fillPointer + i] = temp;
+	      theBuffer [fillPointer + i] = temp;
 	}
 	return fillPointer + packetLength;
 }
@@ -274,17 +304,29 @@ int	dataProcessor::addPacket (uint8_t *vec,
 //	into its elements
 //
 //	the package size of the last package may be oversized
-//	and dilled with 0, so, if needed, adjust
-void	dataProcessor::handle_RSpackets (std::vector<uint8_t> &vec) {
-	for (int baseP = 0; baseP < RSDIMS * FRAMESIZE; ) {
-	   int16_t packetLength = (((vec [baseP] & 0xc0) >> 6) + 1) * 24;
-	   handle_RSpacket (&(vec. data ()) [baseP], packetLength);
-	   baseP += packetLength;
-	}
-}
+//	and filled with 0, so, if needed, adjust
+
 
 static
 uint8_t bitList [] = {0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01};
+
+void	dataProcessor::handle_RSpackets (const std::vector<uint8_t> &vec) {
+	for (int baseP = 0; baseP < RSDIMS * FRAMESIZE; ) {
+	   int16_t packetLength = (((vec [baseP] & 0xc0) >> 6) + 1) * 24;
+//	   handle_RSpacket (&(vec. data ()) [baseP], packetLength);
+	   std::vector<uint8_t> bitData (packetLength * 8);
+	   for (int i = 0; i < packetLength; i ++) {
+//	      uint8_t temp = packet [i];
+	      uint8_t temp = vec [baseP + i];
+	      for (int j = 0; j < 8; j ++) {
+	         uint8_t theBit = (temp & bitList [j]) == 0 ? 0 : 1;
+	         bitData [8 * i + j] = theBit;
+	      }
+	   }
+	   handlePacket (bitData. data ());
+	   baseP += packetLength;
+	}
+}
 //
 //	The RS data is with packed bytes, while the basis infrastructure
 //	is with bit sequences, so to keep things simple, we just

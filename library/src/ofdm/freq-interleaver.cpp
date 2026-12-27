@@ -24,6 +24,7 @@
 #include	<stdint.h>
 #include	<stdio.h>
 #include	"freq-interleaver.h"
+#include	"dab-params.h"
 
 /**
   *	\brief createMapper
@@ -54,32 +55,9 @@ int16_t	i;
 	}
 }
 
-	interLeaver::interLeaver (uint8_t dabMode):
-	                                params (dabMode) {
-
-	permTable	= new int16_t [params. get_T_u ()];
-	switch (dabMode) {
-	   case 1:
-	   default:		// shouldn't happen
-	      createMapper (params. get_T_u (), 511,
-	                    256, 256 + params. get_carriers (), permTable);
-	      break;
-
-	   case 2:
-	      createMapper (params. get_T_u (), 127,
-	                    64, 64 + params. get_carriers (), permTable);
-	      break;
-
-	   case 3:
-	      createMapper (params. get_T_u (), 63,
-	                    32, 32 + params. get_carriers (), permTable);
-	      break;
-
-	   case 4:
-	      createMapper (params. get_T_u (), 255,
-	                    128, 128 + params. get_carriers (), permTable);
-	      break;
-	}
+	interLeaver::interLeaver () {
+	permTable	= new int16_t [get_T_u ()];
+	createMapper (get_T_u (), 511, 256, 256 + get_carriers (), permTable);
 }
 //
 //

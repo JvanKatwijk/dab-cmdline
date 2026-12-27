@@ -141,7 +141,7 @@ int32_t i;
 }
 
 
-void	motObject::handleComplete (void) {
+void	motObject::handleComplete () {
 std::vector<uint8_t> result;
 
         for (const auto &it : motMap)

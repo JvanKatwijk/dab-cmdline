@@ -20,8 +20,7 @@
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #
-#ifndef	__MP4PROCESSOR__
-#define	__MP4PROCESSOR__
+#pragma once
 /*
  * 	Handling superframes for DAB+ and delivering
  * 	frames into the ffmpeg or faad decoding library
@@ -34,8 +33,13 @@
 #include	"dab-api.h"
 #include	"firecode-checker.h"
 #include	"reed-solomon.h"
-#include	"faad-decoder.h"
 #include	"pad-handler.h"
+
+#ifdef  __WITH_FDK_AAC__
+#include        "fdk-aac.h"
+#else
+#include        "faad-decoder.h"
+#endif
 
 
 class	mp4Processor : public backendBase {
@@ -68,10 +72,14 @@ private:
 	int16_t		RSDims;
 	int16_t		au_start	[10];
 
-	firecode_checker	fc;
 	reedSolomon	my_rsDecoder;
-//	and for the aac decoder
-	faadDecoder	aacDecoder;
+#ifdef  __WITH_FDK_AAC__
+        fdkAAC          aacDecoder;
+#else
+        faadDecoder     aacDecoder;
+#endif
+
+	firecode_checker	fc;
 
 	int16_t		frameCount;
 	int16_t		successFrames;
@@ -91,6 +99,5 @@ private:
 	void		isStereo		(bool);
 };
 
-#endif
 
 

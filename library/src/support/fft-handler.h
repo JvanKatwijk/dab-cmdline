@@ -1,12 +1,12 @@
 #
 /*
- *    Copyright (C) 2013, 2014, 2015, 2016, 2017
+ *    Copyright (C) 2009 .. 2017
  *    Jan van Katwijk (J.vanKatwijk@gmail.com)
  *    Lazy Chair Computing
  *
  *    This file is part of the DAB library
  *
- *    DAB library is free software; you can redistribute it and/or modify
+ *    DAB libray is free software; you can redistribute it and/or modify
  *    it under the terms of the GNU General Public License as published by
  *    the Free Software Foundation; either version 2 of the License, or
  *    (at your option) any later version.
@@ -17,36 +17,31 @@
  *    GNU General Public License for more details.
  *
  *    You should have received a copy of the GNU General Public License
- *    along with DAB ;ibrary; if not, write to the Free Software
+ *    along with DAB library; if not, write to the Free Software
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
 #pragma once
+//
+//	Simple wrapper around fftwf
+#include	"dab-constants.h"
+#include	"dab-params.h"
+#include	<fftw3.h>
+#include	<complex>
+#include	<vector>
 
-#include	<stdint.h>
-
-class	dabParams {
+class	fftHandler {
 public:
-			dabParams 	(uint8_t);
-			~dabParams 	();
-	int16_t		get_dabMode 	();
-	int16_t		get_L 		();
-	int16_t		get_carriers 	();
-	int16_t		get_T_null	();
-	int16_t		get_T_s		();
-	int16_t		get_T_u 	();
-	int16_t		get_T_g 	();
-	int32_t		get_T_F 	();
-	int32_t		get_carrierDiff ();
+			fftHandler	(int size, bool);
+			~fftHandler	();
+	void		fft		(std::vector<std::complex<float>>  &);
+	void		fft		(std::complex<float> *);
+	void		do_FFT		();
 private:
-	uint8_t	dabMode;
-	int16_t	L;
-	int16_t	K;
-	int16_t	T_null;
-	int32_t	T_F;
-	int16_t	T_s;
-	int16_t	T_u;
-	int16_t	T_g;
-	int16_t	carrierDiff;
+	int		size;
+        bool		dir;
+        fftwf_plan	plan;
+        std::complex<float> *fftVector;
 };
+
 

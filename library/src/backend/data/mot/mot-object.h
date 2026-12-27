@@ -20,8 +20,8 @@
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#ifndef	__MOT_OBJECT__
-#define	__MOT_OBJECT__
+#pragma once
+
 #include	"dab-constants.h"
 #include	"dab-api.h"
 #include	<vector>
@@ -60,6 +60,4 @@ private:
 
 	void		handleComplete	(void);
 };
-
-#endif
 

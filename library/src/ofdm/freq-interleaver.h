@@ -24,7 +24,6 @@
 
 #include	<stdint.h>
 #include	"dab-constants.h"
-#include	"dab-params.h"
 
 /**
   *	\class interLeaver
@@ -33,11 +32,10 @@
   */
 class	interLeaver {
 public:
-		interLeaver	(uint8_t);
+		interLeaver	();
 		~interLeaver	();
 	int16_t	mapIn		(int16_t);
 private:
-	dabParams	params;
 	void	createMapper	(int16_t, int16_t,
                                  int16_t, int16_t, int16_t *);
 	int16_t	*permTable;

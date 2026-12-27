@@ -27,7 +27,8 @@
 #include        <cstdio>
 #include        <iostream>
 #include        <stdexcept>
-
+#include	<string>
+#include	<locale>
 /**
  * This table maps "EBU Latin" charset to corresponding
  * Unicode (UCS2-encoded) characters.
@@ -93,7 +94,6 @@ std::string toStringUsingCharset (const char* buffer,
 	                          CharacterSet charset, int size) {
 std::string  s;
 uint16_t length = 0;
-uint16_t i;
 
 	if (size == -1)
 	   length = strlen (buffer);
@@ -101,19 +101,34 @@ uint16_t i;
 	   length = size;
 
 	switch (charset) {
-	   case UnicodeUcs2:
-	      throw std::logic_error("UnicodeUcs2 to Utf8 not yet implemented");
+	   case UnicodeUcs2: {
+//	      std::wstring_convert<std::codecvt_utf8<whar_t> converter;
+//	      s = converter. to_bytes (std::wstring (buffer));
+	      for (int i = 0; i < size / 2; i ++) {
+	         s += buffer [2 * i + 1];
+	      }
+//	      for (uint16_t j = 10;
+//	           j < sizeof (ebuLatinToUcs2) / sizeof (uint16_t); j ++)
+//	         if (ebuLatinToUcs2 [j] == xx) {
+//	            s += QString (char (j));
+//	            break;
+//	         }
+//            }
+//            s = QString::fromStdWString ((const short *) buffer, size);
+              break;
+	   }
+
 	      break;
 
 	   case UnicodeUtf8:
 	   case IsoLatin:
 	   default:
-	      for (i = 0; i < length; i ++)
+	      for (int i = 0; i < length; i ++)
 	         s. push_back (buffer [i]);
 	      break;
 
 	   case EbuLatin:
-	      for (i = 0; i < length; i++) 
+	      for (int i = 0; i < length; i++) 
 	         s. append (utf8_encoded_EBU_Latin [buffer[i] & 0xff]);
 	      break;
 	}

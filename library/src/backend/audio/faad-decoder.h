@@ -172,11 +172,11 @@ NeAACDecFrameInfo	hInfo;
 	if (channels == 1) {
 	   int16_t *buffer = (int16_t *)alloca (2 * samples);
 	   int16_t i;
-	   for (i = 0; i < samples; i ++) {
+	   for (i = 0; i < samples / 2; i ++) {
 	      buffer [2 * i]	= ((int16_t *)outBuffer) [i];
 	      buffer [2 * i + 1] = buffer [2 * i];
 	   }
-	   output (buffer, 2 * samples, sp -> aacChannelMode, sample_rate);
+	   output (buffer, samples, sp -> aacChannelMode, sample_rate);
 	}
 	else
 	   fprintf (stderr, "Cannot handle these channels\n");

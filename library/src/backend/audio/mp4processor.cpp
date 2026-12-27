@@ -20,7 +20,7 @@
  *    along with DAB-library; if not, write to the Free Software
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
- * 	superframer for the SDR-J DAB+ receiver (and derived programs)
+ * 	superframer for the SDR- DAB+ receiver (and derived programs)
  * 	This processor handles the whole DAB+ specific part
  ************************************************************************
  *	may 15 2015. A real improvement on the code
@@ -215,7 +215,7 @@ stream_parms	streamParameters;
 	   for (k = 0; k < 110; k ++) 
 	      outVector [j + k * RSDims] = rsOut [k];
 	}
-//
+
 //	OK, the result is N * 110 * 8 bits 
 //	bits 0 .. 15 is firecode
 //	bit 16 is unused
@@ -285,7 +285,6 @@ stream_parms	streamParameters;
 	   int16_t	aac_frame_length;
 //
 	   if (au_start [i + 1] < au_start [i]) {
-//	      fprintf (stderr, "%d %d\n", au_start [i + 1], au_start [i]);
 	      return false;
 	   }
 
@@ -313,31 +312,35 @@ stream_parms	streamParameters;
                  uint8_t L1   = buffer [count - 2];
                  my_padHandler. processPAD (buffer, count - 3, L1, L0);
               }
-#ifdef	AAC_OUT
+	
 	      std::vector<uint8_t> fileBuffer;
 	      build_aacFile (aac_frame_length,
 	                     &streamParameters,
 	                     &(outVector. data () [au_start [i]]),
 	                     fileBuffer);
+#ifdef	AAC_OUT
 	      if (soundOut != nullptr) 
 	         (soundOut)((int16_t *)(fileBuffer. data ()),
 	                    fileBuffer. size (), 0, false, nullptr);
 #else	
 //	we handle the aac -> PMC conversion here
-	
-	      uint8_t theAudioUnit [2 * 960 + 10];	// sure, large enough
-	      memcpy (theAudioUnit,
-	                       &outVector [au_start [i]], aac_frame_length);
-	      memset (&theAudioUnit [aac_frame_length], 0, 10);
 
-	      int tmp = aacDecoder. MP42PCM (&streamParameters,
-	                                     theAudioUnit,
-	                                     aac_frame_length);
+//      then handle the audio
+#ifdef  __WITH_FDK_AAC__
+           int tmp = aacDecoder. MP42PCM (&streamParameters,
+	                                   fileBuffer. data (),
+	                                   fileBuffer. size ());
+#else   
+	   uint8_t theAudioUnit [2 * 960 + 10];	// sure, large enough
+	   memcpy (theAudioUnit,
+	                       &outVector [au_start [i]], aac_frame_length);
+	   memset (&theAudioUnit [aac_frame_length], 0, 10);
+           int tmp = aacDecoder. MP42PCM (&streamParameters,
+                                              theAudioUnit,
+                                              aac_frame_length);
+#endif
+
 	      err = tmp == 0;
-//	      handle_aacFrame (&outVector [au_start [i]],
-//	                       aac_frame_length,
-//	                       &streamParameters,
-//	                       &err);
 	      isStereo (streamParameters. aacChannelMode);
 	      if (err) 
 	         aacErrors ++;
@@ -359,24 +362,24 @@ void	mp4Processor::handle_aacFrame (uint8_t *v,
 	                               int16_t frame_length,
 	                               stream_parms *sp,
 	                               bool	*error) {
-uint8_t theAudioUnit [2 * 960 + 10];	// sure, large enough
-
-	memcpy (theAudioUnit, v, frame_length);
-	memset (&theAudioUnit [frame_length], 0, 10);
-
+//uint8_t theAudioUnit [2 * 960 + 10];	// sure, large enough
+//
+//	memcpy (theAudioUnit, v, frame_length);
+//	memset (&theAudioUnit [frame_length], 0, 10);
+//
 //	if (((theAudioUnit [0] >> 5) & 07) == 4) {
 //	   int16_t count = theAudioUnit [1];
-//           uint8_t buffer [count];
-//           memcpy (buffer, &theAudioUnit [2], count);
-//           uint8_t L0   = buffer [count - 1];
-//           uint8_t L1   = buffer [count - 2];
-//           my_padHandler. processPAD (buffer, count - 3, L1, L0);
-//        }
-
-	int tmp = aacDecoder. MP42PCM (sp,
-	                               theAudioUnit,
-	                               frame_length);
-	*error	= tmp == 0;
+//	   uint8_t buffer [count];
+//	   memcpy (buffer, &theAudioUnit [2], count);
+//	   uint8_t L0   = buffer [count - 1];
+//	   uint8_t L1   = buffer [count - 2];
+//	   my_padHandler. processPAD (buffer, count - 3, L1, L0);
+//	}
+//
+//	int tmp = aacDecoder. MP42PCM (sp,
+//	                               theAudioUnit,
+//	                               frame_length);
+//	*error	= tmp == 0;
 }
 
 void	mp4Processor::show_frameErrors	(int s) {

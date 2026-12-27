@@ -221,20 +221,19 @@ struct quantizer_spec quantizer_table [17] = {
 	                            API_struct		*p,
 	                            void		*ctx):
 	                                       my_padHandler (p, ctx) {
-int16_t	i, j;
 int16_t *nPtr = &N [0][0];
 
 	this	-> ctx	= ctx;
 	// compute N[i][j]
-	for (i = 0;  i < 64;  i ++)
-	   for (j = 0;  j < 32;  ++j)
+	for (int i = 0;  i < 64;  i ++)
+	   for (int j = 0;  j < 32;  ++j)
 	      *nPtr++ = (int16_t) (256.0 *
 	                           cos(((16 + i) * ((j << 1) + 1)) *
 	                           0.0490873852123405));
 
 	// perform local initialization:
-	for (i = 0;  i < 2;  ++i)
-	   for (j = 1023;  j >= 0;  j--)
+	for (int i = 0;  i < 2;  ++i)
+	   for (int j = 1023;  j >= 0;  j--)
 	      V [i][j] = 0;
 
 	this	-> bitRate	= bitRate;
@@ -252,7 +251,7 @@ int16_t *nPtr = &N [0][0];
 	errorFrames	= 0;
 }
 
-	mp2Processor::~mp2Processor (void) {
+	mp2Processor::~mp2Processor () {
 	delete[] MP2frame;
 }
 //
@@ -573,7 +572,6 @@ int32_t table_idx;
 //
 //	bits to MP2 frames, amount is amount of bits
 void	mp2Processor::addtoFrame (uint8_t *v) {
-int16_t	i, j;
 int16_t	lf	= baudRate == 48000 ? MP2framesize : 2 * MP2framesize;
 int16_t	amount	= MP2framesize;
 #ifdef _MSC_VER
@@ -583,9 +581,9 @@ uint8_t help [24 * bitRate / 8];
 #endif
 int16_t vLength = 24 * bitRate / 8;
 
-        for (i = 0; i < 24 * bitRate / 8; i ++) {
+        for (int i = 0; i < 24 * bitRate / 8; i ++) {
            help [i] = 0;
-           for (j = 0; j < 8; j ++) {
+           for (int j = 0; j < 8; j ++) {
               help [i] <<= 1;
               help [i] |= v [8 * i + j] & 01;
            }
@@ -596,7 +594,7 @@ int16_t vLength = 24 * bitRate / 8;
           my_padHandler. processPAD (help, vLength - 2 - down - 1, L1, L0);
         }
 
-	for (i = 0; i < amount; i ++) {
+	for (int i = 0; i < amount; i ++) {
 	   if (MP2Header_OK == 2) {
 	      addbittoMP2 (MP2frame, v [i], MP2bitCount ++);
 	      if (MP2bitCount >= lf) {
@@ -623,7 +621,7 @@ int16_t vLength = 24 * bitRate / 8;
 	      if (v [i] == 01) {
 	         if (++ MP2headerCount == 12) {
 	            MP2bitCount = 0;
-	            for (j = 0; j < 12; j ++)
+	            for (int j = 0; j < 12; j ++)
 	               addbittoMP2 (MP2frame, 1, MP2bitCount ++);
 	            MP2Header_OK = 1;
 	         }
