@@ -51,11 +51,14 @@ struct timeval  tv;
 	this	-> repeater	= repeater;
 	_I_Buffer	= new RingBuffer<std::complex<float>>(__BUFFERSIZE);
 	filePointer	= fopen (f. c_str (), "rb");
-	if (filePointer == NULL) {
+	if (filePointer == nullptr) {
 	   delete _I_Buffer;
 	   throw OpeningFileFailed (f.c_str(),strerror(errno));
 	}
 
+	for (int i = 0; i < 256; i ++) {
+           mapTable [i] = ((float)i - 127.38) / 128.0;
+	}
 	this	-> eofHandler	= nullptr;
 	this	-> userData	= nullptr;
 	running. store (false);
@@ -73,8 +76,16 @@ struct timeval  tv;
 	   delete _I_Buffer;
 	   throw OpeningFileFailed(f.c_str(),strerror(errno));
 	}
-	currPos = (int64_t)(fileOffsetInSeconds * 2048000.0 * 2.0 );
-	fseek (filePointer, currPos, SEEK_SET);
+//      the offset 127.38f is due to the input data comes usually from
+//      an  SDR stick which has its DC offset a bit shifted from ideal
+//      (from old-dab)
+
+	for (int i = 0; i < 256; i ++) {
+           mapTable [i] = ((float)i - 127.38) / 128.0;
+	}
+
+//	currPos = (int64_t)(fileOffsetInSeconds * 2048000.0 * 2.0 );
+//	fseek (filePointer, currPos, SEEK_SET);
 	this	-> eofHandler	= eofHandler;
 	this	-> userData	= userData;
 	running. store (false);
@@ -116,7 +127,7 @@ int32_t	amount;
 	return amount;
 }
 
-int32_t	rawFiles::Samples (void) {
+int32_t	rawFiles::Samples () {
 	return _I_Buffer -> GetRingBufferReadAvailable ();
 }
 //
@@ -132,7 +143,7 @@ bool	eofReached	= false;
 
 	running. store (true);
 	period		= (32768 * 1000) / (2 * 2048);	// full IQś read
-	DEBUG_PRINT ("Period = %ld\n", period);
+	fprintf (stderr, "Period = %ld\n", period);
 	bi		= new std::complex<float> [bufferSize];
 	nextStop	= getMyTime ();
 	while (running. load ()) {
@@ -142,18 +153,20 @@ bool	eofReached	= false;
 	      usleep (100);
 	   }
 
-	   nextStop += period;
+	   nextStop	+= period;
 	   t = readBuffer (bi, bufferSize);
 	   if (t < bufferSize) {
-	      for (i = 0; i < bufferSize; i ++)
-	          bi [i] = 0;
+	      for (i = t; i < bufferSize; i ++)
+	          bi [i] = std::complex<float> (0, 0);
 	      t = bufferSize;
 	      eofReached	= true;
 	   }
 
 	   _I_Buffer -> putDataIntoBuffer (bi, t);
 	   if (eofReached && repeater) {
-	      fseek (filePointer, currPos, SEEK_SET);
+	      fprintf (stderr, "eof reached, restart\n");
+	      fseek (filePointer, 0, SEEK_SET);
+//	      fseek (filePointer, currPos, SEEK_SET);
 	      eofReached = false;
 	   }
 	   else
@@ -168,23 +181,22 @@ bool	eofReached	= false;
 	   if (nextStop - getMyTime () > 0)
 	      usleep (nextStop - getMyTime ());
 	}
-	// DEBUG_PRINT ("taak voor replay eindigt hier\n");
+	fprintf (stderr, "taak voor replay eindigt hier\n");
 }
 /*
- *	length is number of uints that we read.
+ *	length is number of samples that we read.
  */
-int32_t	rawFiles::readBuffer (std::complex<float> *data, int32_t length) {
-int32_t	n;
-int	i;
-uint8_t temp [2 * length];
-	n = fread (temp,  sizeof (uint8_t), 2 * length, filePointer);
-	for (i = 0; i < n / 2; i ++)
-	   data [i] = std::complex <float> ((float)(temp [2 * i] - 128) / 128,
-	                                    (float)(temp [2 * i + 1] - 128) / 128);
-	currPos		+= n;
-	if (n < length) {
-	   fseek (filePointer, 0, SEEK_SET);
+int32_t	rawFiles::readBuffer (std::complex<float> *data, int32_t nrSamples) {
+uint8_t temp [2 * nrSamples];
+	int nrValues =
+	        fread (temp,  2 * sizeof (uint8_t), nrSamples, filePointer);
+	for (int i = 0; i < nrValues; i ++)
+	   data [i] = std::complex <float> (mapTable [temp [2 * i]],
+	                                    mapTable [temp [2 * i + 1]]);
+//	currPos		+= 2 * nrValues;
+	if (nrValues < nrSamples) {
+//	   fseek (filePointer, 0, SEEK_SET);
 //	   DEBUG_PRINT ("End of file, restarting\n");
 	}
-	return	n / 2;
+	return	nrValues;
 }

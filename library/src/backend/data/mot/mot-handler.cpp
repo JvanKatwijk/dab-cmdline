@@ -110,7 +110,8 @@ int32_t	i;
 
 	uint32_t segmentSize    = ((motVector [0] & 0x1F) << 8) |
 	                                motVector [1];
-	
+
+	fprintf (stderr, "Grouptype = %d\n", groupType);
 	switch (groupType) {
 	   case 3:
 	      if (segmentNumber == 0) {

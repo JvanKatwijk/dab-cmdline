@@ -47,5 +47,10 @@ private:
 	int16_t			shiftFactor;
 	fftHandler		fftForward;
 	fftHandler		fftBackward;
+#define TEST_SIZE       128
+        fftHandler      go_forward;
+        fftHandler      go_backwards;
+        Complex         t1 [TEST_SIZE];
+        Complex         t2 [TEST_SIZE];
 };
 

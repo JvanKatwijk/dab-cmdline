@@ -58,6 +58,7 @@ virtual	void		run		(void);
 	FILE		*filePointer;
 	std::atomic<bool> running;
 	int64_t		currPos;
+	float		mapTable [256];
 };
 
 

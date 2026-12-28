@@ -86,12 +86,13 @@ int32_t pointer = 7;
                  pointer += length;
            }
 	}
+	fprintf (stderr, "motObject with name %s\n", name. c_str ());
 }
 
-	motObject::~motObject	(void) {
+	motObject::~motObject	() {
 }
 
-uint16_t	motObject::get_transportId (void) {
+uint16_t	motObject::get_transportId () {
 	return transportId;
 }
 
@@ -185,7 +186,7 @@ std::vector<uint8_t> result;
 	}
 }
 
-int     motObject::get_headerSize       (void) {
+int     motObject::get_headerSize       () {
         return headerSize;
 }
 

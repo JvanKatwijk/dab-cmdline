@@ -23,7 +23,7 @@
  *	Once the bits are "in", interpretation and manipulation
  *	should reconstruct the data blocks.
  *	Ofdm_decoder is called once every Ts samples, and
- *	its invocation results in 2 * Tu bits
+ *	its invocation results in 2 * carriers softbits (-127 .. 127)
  */
 #include	<algorithm>
 #include	"ofdm-decoder.h"
@@ -31,11 +31,8 @@
 #include	"freq-interleaver.h"
 #include	"dab-params.h"
 
-static inline
-float	square (float a) { 
-        return a * a;
-}
- 
+//
+//
 static inline  
 float   compute_avg     (float oldVal, float newVal, float Alpha) {
         return (1 - Alpha) * oldVal + Alpha * newVal;
@@ -54,7 +51,7 @@ float   compute_avg     (float oldVal, float newVal, float Alpha) {
 	this	-> carriers		= get_carriers ();
 	this	-> T_g			= T_s - T_u;
 
-	this	-> snr			= 5;
+	this	-> snr			= 1;
 	fftBuffer.		resize (T_u);
 	sigmaSQ_Vector.		resize (T_u),
 	meanLevelVector.	resize (T_u),
@@ -126,7 +123,6 @@ float	scaler	= 10;
 	      float ss = std::abs (fftBuffer [c % T_u]);
 	      if (isnan (ss)) {
 	         fftBuffer [c % T_u] = std::complex<float> (0, 0);
-	         fprintf (stderr, "Q");
 	      }
 	      signalValue	+= std::abs (fftBuffer [c % T_u]);
 	   }
@@ -139,6 +135,7 @@ float	scaler	= 10;
 //	   snr		= local_snr;
 	   snr		= 0.9 * snr + 0.1 * local_snr;
 	}
+	
 /**
   *	a little optimization: we do not interchange the
   *	positive/negative frequencies to their right positions.

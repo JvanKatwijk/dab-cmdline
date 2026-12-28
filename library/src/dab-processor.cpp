@@ -155,14 +155,13 @@ Check_endofNull:
 	                      T_u, coarseOffset + fineOffset);
 	   startIndex =
 			phaseSynchronizer.
-	                         findIndex (ofdmBuffer. data (), 4 * THRESHOLD);
+	                         findIndex (ofdmBuffer. data (), 2 * THRESHOLD);
 	   if (startIndex < 0) { // no sync, try again
 	      isSynced	= false;
 	      if (++index_attempts > 5) {
 	         syncsignalHandler (false, userData);
 	         index_attempts	= 0;
 	      }
-//	      fprintf (stderr, "startIndex %d\n", startIndex);
 	      goto notSynced;
 	   }
 
