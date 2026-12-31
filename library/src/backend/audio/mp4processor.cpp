@@ -99,7 +99,6 @@ void	WriteAudioMuxLengthBytes () {
 }
 };
 
-//
 //	Now for real
 /**
   *	\class mp4Processor is the main handler for the aac frames
@@ -314,32 +313,32 @@ stream_parms	streamParameters;
               }
 	
 	      std::vector<uint8_t> fileBuffer;
-	      build_aacFile (aac_frame_length,
-	                     &streamParameters,
-	                     &(outVector. data () [au_start [i]]),
-	                     fileBuffer);
+	      int segmentSize =
+	                 build_aacFile (aac_frame_length,
+	                                &streamParameters,
+	                                &(outVector [au_start [i]]),
+	                                fileBuffer);
 #ifdef	AAC_OUT
 	      if (soundOut != nullptr) 
 	         (soundOut)((int16_t *)(fileBuffer. data ()),
-	                    fileBuffer. size (), 0, false, nullptr);
+	                    segmentSize, 0, false, nullptr);
 #else	
 //	we handle the aac -> PMC conversion here
 
 //      then handle the audio
 #ifdef  __WITH_FDK_AAC__
-           int tmp = aacDecoder. MP42PCM (&streamParameters,
-	                                   fileBuffer. data (),
-	                                   fileBuffer. size ());
+              int tmp = aacDecoder. MP42PCM (&streamParameters,
+	                                     fileBuffer. data (),
+	                                     fileBuffer. size ());
 #else   
-	   uint8_t theAudioUnit [2 * 960 + 10];	// sure, large enough
-	   memcpy (theAudioUnit,
+	      uint8_t theAudioUnit [2 * 960 + 10];	// sure, large enough
+	      memcpy (theAudioUnit,
 	                       &outVector [au_start [i]], aac_frame_length);
-	   memset (&theAudioUnit [aac_frame_length], 0, 10);
-           int tmp = aacDecoder. MP42PCM (&streamParameters,
+	      memset (&theAudioUnit [aac_frame_length], 0, 10);
+              int tmp = aacDecoder. MP42PCM (&streamParameters,
                                               theAudioUnit,
                                               aac_frame_length);
 #endif
-
 	      err = tmp == 0;
 	      isStereo (streamParameters. aacChannelMode);
 	      if (err) 
@@ -398,7 +397,7 @@ void	mp4Processor::isStereo		(bool b) {
 	(void)b;
 }
 
-void	mp4Processor::build_aacFile (int16_t	aac_frame_len,
+int	mp4Processor::build_aacFile (int16_t	aac_frame_len,
 	                             stream_parms *sp,
 	                             uint8_t	*data,
 	                             std::vector<uint8_t> &fileBuffer) {
@@ -437,13 +436,13 @@ BitWriter	au_bw;
 	au_bw. AddBits (   0, 1);	// crcCheckPresent
 
 //	PayloadLengthInfo()
-	for (int i = 0; i < aac_frame_len / 255; i++)
+	for (size_t i = 0; i < (size_t)aac_frame_len / 255; i++)
 	   au_bw. AddBits (0xFF, 8);
 	au_bw. AddBits (aac_frame_len % 255, 8);
 
 	au_bw. AddBytes (data, aac_frame_len);
 	au_bw. WriteAudioMuxLengthBytes ();
 	fileBuffer	= au_bw. GetData ();
+	return fileBuffer. size ();
 }
-
 

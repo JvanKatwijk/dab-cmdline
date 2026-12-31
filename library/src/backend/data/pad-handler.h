@@ -20,8 +20,7 @@
  *    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#ifndef	__PAD_HANDLER__
-#define	__PAD_HANDLER__
+#pragma once
 
 #include	<stdint.h>
 #include	<string>
@@ -66,4 +65,3 @@ private:
         std::vector<uint8_t> msc_dataGroupBuffer;
 };
 
-#endif

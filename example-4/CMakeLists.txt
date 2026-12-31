@@ -17,6 +17,7 @@ if(MINGW)
     add_definitions ( -municode)
 endif()
 
+add_definitions (-DAAC_OUT)
 ########################################################################
 # select the release build type by default to get optimization flags
 ########################################################################
@@ -33,14 +34,14 @@ list(INSERT CMAKE_MODULE_PATH 0 ${CMAKE_SOURCE_DIR}/cmake/Modules)
 #
 ########################################################################
 OPTION(RTLSDR   "Input: RTLSDR"   OFF)
-OPTION(SDRPLAY  "Input: SDRPLAY"  ON)
+OPTION(SDRPLAY  "Input: SDRPLAY"  OFF)
 OPTION(AIRSPY   "Input: AirSpy"   OFF)
 OPTION(HACKRF	"Input: HACKRF"	  OFF)
 OPTION(LIMESDR	"Input: LIMESDR"  OFF)
 OPTION(PLUTO	"Input: PLUTO"	  OFF)
 OPTION(RTL_TCP  "Input: RTL_TCP"  OFF)
 OPTION(SDRPLAY_V3  "Input: SDRPlay_V3"  OFF)
-OPTION(WAVFILES "Input: WAVFILES" OFF)
+OPTION(WAVFILES "Input: WAVFILES" ON)
 OPTION(RAWFILES "Input: RAWFILES" OFF)
 OPTION(SERVER	"CReate TDC server"	  OFF)
 

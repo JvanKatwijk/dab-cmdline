@@ -31,7 +31,8 @@
 //	Merely a dispatcher for the selected service
 //
 //	The ofdm processor assumes the existence of an msc-handler, whether
-//	a service is selected or not. 
+//	a service is selected or not and shifts the softbits for the CIF
+//	in
 
 #define	CUSize	(4 * 16)
 //	Note CIF counts from 0 .. 3
@@ -55,7 +56,6 @@ static int blocksperCIF [] = {18, 72, 0, 36};
 	BitsperBlock		= 2 * get_carriers ();
 	numberofblocksperCIF	= blocksperCIF [0];
 
-	work_to_do. store (false);
 	running. store (false);
 	phaseReference. resize (get_T_u ());
 }
@@ -65,6 +65,7 @@ static int blocksperCIF [] = {18, 72, 0, 36};
 
 void	mscHandler::stop () {
 	locker. lock ();
+	running. store (false);
 	for (auto const &b : theBackends) {
 	   b -> stopRunning ();
 	   delete b;
@@ -75,10 +76,11 @@ void	mscHandler::stop () {
 }
 
 void	mscHandler::start	() {
-	if (running.load ()) {
+	if (running. load ()) {
 	   fprintf (stderr, "cannot restart mscHandler, still active\n");
 	   return;
 	}
+	running. store (true);
 }
 
 void	mscHandler::reset	() {
@@ -87,11 +89,13 @@ void	mscHandler::reset	() {
 }
 //
 //	Note, the set_xxx functions are called from within a
-//	different thread than the process_mscBlock method,
+//	thread  different from the thread in which process_mscBlock method runs,
 //	so, a little bit of locking seems wise while
 //	the actual changing of the settings is done in the
 //	thread executing process_mscBlock
 void	mscHandler::set_audioChannel (audiodata &d) {
+	if (!running. load ())
+	  return;
 	locker. lock ();
 //	we could assert here that theBackend == nullptr
 	for (auto &s : theBackends) {
@@ -103,7 +107,6 @@ void	mscHandler::set_audioChannel (audiodata &d) {
 	
 	theBackends. push_back (new audioBackend (&d, p, userData));
 	locker. unlock ();
-	fprintf (stderr, "audio backend gezet\n");
 }
 
 void	mscHandler::stop_service	(serviceDescriptor &d) {
@@ -122,6 +125,8 @@ void	mscHandler::stop_service	(serviceDescriptor &d) {
 }
 	
 void	mscHandler::set_dataChannel (packetdata &d) {
+	if (!running. load ())
+	   return;
 	locker. lock ();
 	for (auto &s : theBackends) {
 	   if (s ->  startAddr () == d. startAddr) {
@@ -136,10 +141,11 @@ void	mscHandler::set_dataChannel (packetdata &d) {
 
 void	mscHandler::process_mscBlock	(std::vector<int16_t> &fbits,
 	                                 int16_t blkno) { 
-int16_t	currentblk;
 
+	if (!running. load ())
+	   return;
 //	we accept the incoming data
-	currentblk	= (blkno - 4) % numberofblocksperCIF;
+	int16_t currentblk	= (blkno - 4) % numberofblocksperCIF;
 	memcpy (&cifVector [currentblk * BitsperBlock],
 	                    fbits. data (), BitsperBlock * sizeof (int16_t));
 	if (currentblk < numberofblocksperCIF - 1) 

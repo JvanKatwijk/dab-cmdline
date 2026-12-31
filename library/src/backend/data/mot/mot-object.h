@@ -37,13 +37,13 @@ public:
 	                   int32_t	segmentSize,
 	                   bool		lastFlag,
 	                   void		*ctx);
-		~motObject (void);
+		~motObject ();
 	void	addBodySegment (uint8_t	*bodySegment,
                                 int16_t	segmentNumber,
                                 int32_t	segmentSize,
 	                        bool	lastFlag);
-	uint16_t	get_transportId (void);
-	int		get_headerSize	(void);
+	uint16_t	get_transportId ();
+	int		get_headerSize	();
 private:
 	motdata_t	motdataHandler;
 	bool		dirElement;
@@ -58,6 +58,6 @@ private:
 	std::string	name;
         std::map<int, std::vector<uint8_t>> motMap;
 
-	void		handleComplete	(void);
+	void		handleComplete	();
 };
 

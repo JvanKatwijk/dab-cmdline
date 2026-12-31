@@ -59,7 +59,7 @@ private:
 	                                 int16_t frame_length,
 	                                 stream_parms *sp,
 	                                 bool*);
-	void		build_aacFile (int16_t		aac_frame_len,
+	int		build_aacFile (int16_t		aac_frame_len,
                                        stream_parms	*sp,
 	                               uint8_t		*data,
                                        std::vector<uint8_t>  &header);

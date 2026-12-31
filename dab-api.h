@@ -47,9 +47,6 @@
 //	Version 4.0
 //	Examples of the use of the DAB-API library are found in the
 //	directories
-//	a. C++ Example, which gives a simple command line interface to
-//	   run DAB
-
 
 #include	<stdint.h>
 #include	"device-handler.h"
@@ -178,28 +175,28 @@ extern "C" {
 //	dabInit is called first, with a valid deviceHandler and a valid
 //	Mode.
 //	The parameters "spectrumBuffer" and "iqBuffer" will contain
-//	-- if no NULL parameters are passed -- data to compute a
+//	-- if no nullptr parameters are passed -- data to compute a
 //	spectrumbuffer	and a constellation diagram.
 //
 //	The other parameters are as described above. For each of them a NULL
 //	can be passed as parameter, with the expected result
 //
 typedef struct {
-	uint8_t		dabMode;
-	int16_t		thresholdValue;
-	syncsignal_t	syncsignal_Handler;
-	systemdata_t	systemdata_Handler;
+	uint8_t			dabMode;	// obsolete, only Mode I
+	int16_t			thresholdValue;
+	syncsignal_t		syncsignal_Handler;
+	systemdata_t		systemdata_Handler;
 	name_of_ensemble_t	name_of_ensemble;
-	serviceName_t	serviceName;
-	fib_quality_t	fib_quality_Handler;
-	audioOut_t	audioOut_Handler;
-	dataOut_t	dataOut_Handler;
-	bytesOut_t	bytesOut_Handler;
-	programdata_t	programdata_Handler;
-	programQuality_t    program_quality_Handler;
-	motdata_t	motdata_Handler;
-	tii_data_t	tii_data_Handler;
-	theTime_t	timeHandler;
+	serviceName_t		serviceName;
+	fib_quality_t		fib_quality_Handler;
+	audioOut_t		audioOut_Handler;
+	dataOut_t		dataOut_Handler;
+	bytesOut_t		bytesOut_Handler;
+	programdata_t		programdata_Handler;
+	programQuality_t	program_quality_Handler;
+	motdata_t		motdata_Handler;
+	tii_data_t		tii_data_Handler;
+	theTime_t		timeHandler;
 } API_struct;
 
 void DAB_API	*dabInit   (deviceHandler       *,

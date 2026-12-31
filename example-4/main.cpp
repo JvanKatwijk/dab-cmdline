@@ -178,7 +178,7 @@ void	frameHandler (int16_t *buffer, int size, int rate,
 //	Now we know that we have been cheating, the int16_t * buffer
 //	is actually an uint8_t * buffer, however, the size
 //	gives the correct amount of elements
-	fwrite ((void *)buffer, size, 1, frameFile);
+	fwrite ((void *)buffer, 1, size, frameFile);
 }
 
 void    tii_data_Handler        (tiiData *the_tiiData, void *x) {

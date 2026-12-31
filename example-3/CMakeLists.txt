@@ -32,7 +32,7 @@ list(INSERT CMAKE_MODULE_PATH 0 ${CMAKE_SOURCE_DIR}/cmake/Modules)
 #
 ########################################################################
 OPTION(RTLSDR   "Input: RTLSDR"   OFF)
-OPTION(SDRPLAY  "Input: SDRPLAY"  ON)
+OPTION(SDRPLAY  "Input: SDRPLAY"  OFF)
 OPTION(AIRSPY   "Input: AirSpy"   OFF)
 OPTION(HACKRF	"Input: HACKRF"	  OFF)
 OPTION(LIMESDR	"Input: LIMESDR"  OFF)
@@ -41,7 +41,7 @@ OPTION(RTL_TCP  "Input: RTL_TCP"  OFF)
 OPTION(SDRPLAY_V3  "Input: SDRPlay_V3"  OFF)
 OPTION(WAVFILES "Input: WAVFILES" OFF)
 OPTION(RAWFILES "Input: RAWFILES" OFF)
-OPTION(XMLFILES "Input: XMLFILES" OFF)
+OPTION(XMLFILES "Input: XMLFILES" ON)
 OPTION(SERVER	"CReate TDC server"	  OFF)
 
 OPTION(X64_DEFINED "optimize for x64/SSE"  OFF)

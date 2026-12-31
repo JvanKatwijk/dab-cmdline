@@ -65,7 +65,6 @@ private:
 	std::vector<complex<float> > phaseReference;
 	std::vector<virtualBackend *>theBackends;
 	int16_t		cifCount;
-	std::atomic<bool> work_to_do;
 	int16_t		BitsperBlock;
 	int16_t		numberofblocksperCIF;
 };
